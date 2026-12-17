@@ -1,0 +1,53 @@
+---
+// Result page after confirming or unsubscribing: /de-de/benachrichtigungen/?s=confirmed
+// Static page; the state comes from the URL. ?u=<token> shows the unsubscribe button
+// (unsubscribing needs a click, because mail scanners open links on their own).
+import Base from "../layouts/Base.astro";
+import { parseLocale, path, sameLang, type Locale } from "../lib/i18n";
+import { notifyPath, notifyText } from "../lib/notify-text";
+
+const { locale } = Astro.props as { locale: Locale };
+const { lang } = parseLocale(locale);
+const n = notifyText(lang);
+const unsub = lang === "de"
+  ? { h: "Abmelden", p: "Möchtest du diese Nachrichten nicht mehr bekommen?", all: "Alle Benachrichtigungen an diese Adresse bzw. diesen Browser abbestellen", btn: "Abmelden" }
+  : { h: "Unsubscribe", p: "Don't want these messages any more?", all: "Stop all notifications to this address or browser", btn: "Unsubscribe" };
+---
+<Base locale={locale} title={n.pageTitle} description={n.pageTitle} altPath={notifyPath} alternates={sameLang(lang)} noindex>
+  <section class="band">
+    <div class="wrap notify-status" data-states={JSON.stringify(n.pageStates)}>
+      <h1 data-h>{n.pageTitle.split(" |")[0]}</h1>
+      <p class="lede" data-p></p>
+      <form method="post" action="/api/unsubscribe" data-unsub hidden>
+        <h2>{unsub.h}</h2>
+        <p>{unsub.p}</p>
+        <input type="hidden" name="t" />
+        <label><input type="checkbox" name="all" value="1" /> {unsub.all}</label>
+        <p><button class="btn" type="submit">{unsub.btn}</button></p>
+      </form>
+      <p><a href={path.home(locale)}>{n.back}</a></p>
+    </div>
+  </section>
+</Base>
+<style>
+  form { display: grid; gap: 12px; margin-bottom: 32px; }
+  form[hidden] { display: none; }
+  label { display: flex; gap: 8px; align-items: center; }
+  input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--blue); }
+</style>
+<script>
+  const root = document.querySelector<HTMLElement>(".notify-status")!;
+  const states = JSON.parse(root.dataset.states!) as Record<string, [string, string]>;
+  const q = new URLSearchParams(location.search);
+  const token = q.get("u");
+  if (token) {
+    const f = root.querySelector<HTMLFormElement>("[data-unsub]")!;
+    (f.elements.namedItem("t") as HTMLInputElement).value = token;
+    f.hidden = false;
+    root.querySelector("[data-h]")!.remove();
+  } else {
+    const [h, p] = states[q.get("s") ?? ""] ?? states.invalid;
+    root.querySelector("[data-h]")!.textContent = h;
+    root.querySelector("[data-p]")!.textContent = p;
+  }
+</script>

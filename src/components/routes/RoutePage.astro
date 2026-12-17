@@ -1,0 +1,157 @@
+---
+// One route: coverage per network along the course, longest dead zones, plans on the best network.
+import Base from "../../layouts/Base.astro";
+import PlanCard from "../PlanCard.astro";
+import CoverageSource from "../CoverageSource.astro";
+import RouteStrip from "./RouteStrip.astro";
+import { path, t, parseLocale, type Locale } from "../../lib/i18n";
+import { level } from "../../lib/coverage";
+import { coverageMeta } from "../../lib/coverage-real";
+import { formatDate } from "../../data/markets";
+import { ROUTE_LOCALES, ROUTE_TEXT, place, routeName, routePath, routeStats, routeTitle, routesOf, sampleShare, type RouteDef } from "../../lib/routes";
+
+interface Props { locale: Locale; route: RouteDef }
+const { locale, route } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const d = t(locale);
+const rt = ROUTE_TEXT[lang];
+const meta = coverageMeta(market.code);
+const stats = routeStats(market.code, route.slug);
+const title = routeTitle(route);
+const first = route.stops[0], last = route.stops[route.stops.length - 1];
+
+// Networks sorted by share of the route with mobile internet (4G or better), then by score.
+const nets = market.carriers
+  .map((c) => {
+    const s = stats?.ops[c.id];
+    const g4 = s?.g4 ?? sampleShare(route.slug, c.id);
+    return { c, s, g4, score: s?.score ?? Math.round(g4 * 0.85) };
+  })
+  .sort((a, b) => b.g4 - a.g4 || b.score - a.score);
+const best = nets[0], worst = nets[nets.length - 1];
+const longestGap = stats
+  ? nets.flatMap(({ c, s }) => (s?.gaps ?? []).map((g) => ({ c, g }))).sort((a, b) => b.g.km - a.g.km)[0]
+  : undefined;
+const km = stats?.km;
+const lede = km !== undefined
+  ? `${rt.lede(km, place(first[0]), place(last[0]), best.c.name, best.g4, worst.c.name, worst.g4)}${longestGap ? ` ${rt.longestLede(longestGap.g.km, longestGap.c.name, rt.where(longestGap.g))}` : ""}`
+  : rt.desc(title, route.kind);
+
+const plans = market.plans.filter((p) => p.carrier === best.c.id).sort((a, b) => a.price - b.price).slice(0, 4);
+const others = routesOf(market.code).filter((r) => r.slug !== route.slug)
+  .map((r) => ({ r, shared: r.stops.filter((s) => route.stops.some((x) => x[0] === s[0])).length }))
+  .sort((a, b) => b.shared - a.shared);
+const cities = [...new Set(route.stops.map((s) => s[3]).filter((s): s is string => !!s))]
+  .map((slug) => market.cities.find((c) => c.slug === slug)).filter((c) => !!c);
+
+const faq = rt.faqItems(title, route.kind, best.c.name, worst.c.name,
+  longestGap ? rt.longestLede(longestGap.g.km, longestGap.c.name, rt.where(longestGap.g)) : "");
+const url = (p: string) => new URL(p, Astro.site).href;
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "FAQPage",
+    mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Netzcheck", item: url(path.home(locale)) },
+    { "@type": "ListItem", position: 2, name: rt.nav, item: url(routePath.index(locale)) },
+    { "@type": "ListItem", position: 3, name: title, item: url(routePath.route(locale, route.slug)) },
+  ] },
+];
+const alternates = ROUTE_LOCALES.filter((l) => parseLocale(l).country === market.code);
+---
+<Base locale={locale} title={rt.title(title)} description={rt.desc(title, route.kind)} altPath={(l) => routePath.route(l, route.slug)} alternates={alternates} jsonLd={jsonLd}>
+  <section class="band field">
+    <div class="wrap split">
+      <div>
+        <p class="small crumb"><a href={routePath.index(locale)}>{rt.nav}</a></p>
+        <h1>{rt.h1(title)}</h1>
+        <p class="lede">{lede}</p>
+        <a class="btn" href={path.home(locale)}>{rt.checkCta}</a>
+      </div>
+      <div class="panel">
+        {nets.map(({ c, s, g4, score }) => (
+          <div class="cov">
+            <span class="carrier"><span class="swatch" style={`background:${c.color}`}></span>{c.name}</span>
+            <span class="meter" data-l={level(score)} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span><b>{rt.g4Share(g4)}</b></span>
+            {s && <span class="share small mute">{rt.g5Share(s.g5)}, {rt.longest(s.longest)}</span>}
+          </div>
+        ))}
+        {stats && meta
+          ? <>
+              <p class="small mute" style="margin:12px 0 0">{rt.method(100)} {route.kind === "rail" && rt.inTrain} {stats.course === "osm" ? rt.courseOsm : rt.courseStops}</p>
+              <CoverageSource meta={meta} lang={lang} />
+            </>
+          : <p class="small mute" style="margin:12px 0 0">{rt.sample}</p>}
+      </div>
+    </div>
+  </section>
+
+  {stats && (
+    <section class="band">
+      <div class="wrap">
+        <h2>{rt.stripH}: {title}</h2>
+        <p class="mute">{rt.stripNote} {stats.km.toLocaleString(lang === "de" ? "de-DE" : "en-GB")} {rt.km}, {rt.stops}: {stats.stops.map((s) => s.name).join(", ")}.</p>
+        <RouteStrip rows={nets.map(({ c, s }) => ({ c, strip: s?.strip ?? "" }))} stops={stats.stops} km={stats.km} tech={rt.tech} label={rt.stripH} />
+
+        <h2 style="margin-top:48px">{rt.gapsH}</h2>
+        <p class="mute">{rt.gapsLede}</p>
+        <div class="gaps">
+          {nets.map(({ c, s }) => (
+            <div>
+              <h3 class="carrier"><span class="swatch" style={`background:${c.color}`}></span>{c.name}</h3>
+              {s && s.gaps.length
+                ? <ol>{s.gaps.slice(0, 3).map((g) => (
+                    <li><b>{rt.gap(g)}</b><br /><span class="mute">{rt.where(g)}{rt.deadShare(g.dead) && `, ${rt.deadShare(g.dead)}`}</span></li>
+                  ))}</ol>
+                : <p class="mute">{rt.noGaps}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="band">
+    <div class="wrap">
+      <h2>{rt.pickH(best.c.name)}</h2>
+      <p class="mute">{rt.pickLede}</p>
+      <ol class="offers" style="margin-top:20px">
+        {plans.map((p, i) => <PlanCard plan={p} market={market} locale={locale} pick={i === 0} subId={`${locale}-route-${route.slug}-${i + 1}`} />)}
+      </ol>
+      <p class="mute small" style="margin-top:16px">{d.adNote}{market.plansChecked && ` ${d.pricesChecked(formatDate(market.plansChecked, lang))}`}</p>
+      <p style="margin-top:20px"><a class="btn quiet" href={path.home(locale)}>{rt.checkCta}</a></p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>{rt.faq}</h2>
+      {faq.map(([q, a]) => <details class="faq"><summary>{q}</summary><p>{a}</p></details>)}
+
+      {cities.length > 0 && <>
+        <h2 style="margin-top:40px">{rt.citiesH}</h2>
+        <ul class="links">{cities.map((c) => <li><a href={path.coverage(locale, c.slug)}>{d.coverageH1(c.name)}</a></li>)}</ul>
+        <h2 style="margin-top:40px">{rt.outagesH}</h2>
+        <ul class="links">{cities.flatMap((city) => market.carriers.map((n) => <li><a href={path.outage(locale, n.id, city.slug)}>{d.outageH1(n.name, city.name)}</a></li>))}</ul>
+      </>}
+
+      <h2 style="margin-top:40px">{rt.alsoH}</h2>
+      <ul class="links">{others.map(({ r }) => <li><a href={routePath.route(locale, r.slug)}>{routeTitle(r)}</a></li>)}</ul>
+    </div>
+  </section>
+</Base>
+<style>
+  .crumb { margin: 0 0 8px; }
+  .cov { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto); gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .cov:first-child { padding-top: 0; }
+  .cov .share { grid-column: 1 / -1; margin-top: -8px; }
+  @media (max-width: 640px) {
+    .cov { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
+    .cov > span:nth-child(3) { grid-column: 1 / -1; }
+    .cov .share { margin-top: 0; }
+  }
+  .gaps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; margin-top: 20px; }
+  .gaps h3 { margin: 0 0 8px; }
+  .gaps ol { margin: 0; padding-left: 20px; }
+  .gaps li { margin-bottom: 10px; }
+</style>

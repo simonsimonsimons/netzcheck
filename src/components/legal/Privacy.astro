@@ -2,6 +2,7 @@
 import type { Lang } from "../../data/markets";
 import { OPERATOR as o } from "../../data/operator";
 import F from "./Field.astro";
+import PrivacyNotify from "./PrivacyNotify.astro";
 const { lang } = Astro.props as { lang: Lang };
 const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "de-DE" : "en-GB", { dateStyle: "long" });
 ---
@@ -13,6 +14,8 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
       <li>Deine Adressen werden in deinem Browser ausgewertet und nicht an uns übertragen. Für die Adressvorschläge geht dein Suchtext an den Dienst Photon (OpenStreetMap).</li>
       <li>Die Website läuft bei Cloudflare. Dabei fallen technisch notwendige Verbindungsdaten an.</li>
       <li>Tarif-Links sind Affiliate-Links. Sie enthalten keine Angaben über dich.</li>
+      <li>Ergebnisse des Netztests speichern wir nur, wenn du einwilligst, und dann ohne IP-Adresse und mit höchstens auf 1 km gerundetem Ort.</li>
+      <li>Störungsmeldungen und Benachrichtigungen speichern wir nur, wenn du sie selbst abschickst oder bestellst (Abschnitt 7).</li>
     </ul>
 
     <h2>1. Verantwortlicher</h2>
@@ -41,8 +44,7 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
     <h2>6. Schriften</h2>
     <p>Die Schriften liegen auf unserem eigenen Server. Beim Laden der Seite wird keine Verbindung zu Google Fonts oder anderen Schriftanbietern aufgebaut.</p>
 
-    <h2>7. Störung melden</h2>
-    <p>Die Schaltfläche „Problem melden“ überträgt derzeit keine Daten. Bevor wir Meldungen speichern, ergänzen wir diese Erklärung.</p>
+    <PrivacyNotify lang="de" />
 
     <h2>8. Kontakt per E-Mail</h2>
     <p>Schreibst du uns, verarbeiten wir deine Adresse und Nachricht, um zu antworten (Art. 6 Abs. 1 lit. b oder f DSGVO), und löschen sie, wenn die Anfrage erledigt ist und keine Aufbewahrungspflicht besteht.</p>
@@ -56,6 +58,12 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
     <h2>10. Schweiz</h2>
     <p>Für Besucher aus der Schweiz gilt ergänzend das Bundesgesetz über den Datenschutz (DSG). Die beschriebenen Verarbeitungen und deine Rechte gelten entsprechend.</p>
 
+    <h2>11. Netztest</h2>
+    <p><strong>Messung:</strong> Startest du auf der Seite „Netztest“ eine Messung, lädt dein Browser Testdaten von Servern der Cloudflare, Inc. (speed.cloudflare.com) und schickt Testdaten dorthin. Dabei erhält Cloudflare technisch bedingt deine IP-Adresse und Browserangaben. Wir nutzen dafür das Open-Source-Modul @cloudflare/speedtest und haben dessen Übermittlung der Ergebnisse an Cloudflare abgeschaltet. Damit die Seite dein Netz vorschlagen kann, fragt sie unseren Server, aus welchem Netz (Netzbetreiberkennung ASN und Name) die Verbindung kommt. Diese Abfrage wird nicht gespeichert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse ist die von dir angeforderte Messung.</p>
+    <p><strong>Speichern nur mit Einwilligung:</strong> Erst wenn du das Kästchen zur Einwilligung ankreuzt und „Messung speichern“ drückst, speichern wir: Download, Upload, Ping und Jitter, das gewählte Netz, die Verbindungsart, das Land, den Zeitpunkt auf die Stunde gerundet, die Netzbetreiberkennung (ASN) deiner Verbindung und, wenn du einen Ort angibst, das 1 × 1 km große Rasterfeld sowie ob es aus der Standortfreigabe oder einer Ortseingabe stammt. Gibst du deinen Standort frei, rechnet dein Browser ihn selbst auf das Rasterfeld um, die genauen Koordinaten verlassen dein Gerät nicht. Für eine Ortseingabe gilt Abschnitt 3. Wir speichern keine IP-Adresse und kein Gerätemerkmal. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).</p>
+    <p><strong>Schutz vor Missbrauch:</strong> Um massenhafte Falscheinträge zu verhindern, bilden wir aus deiner IP-Adresse, dem Datum und einem geheimen Schlüssel einen Einweg-Hashwert, speichern ihn zur Messung und löschen ihn nach höchstens 25 Stunden. Damit begrenzen wir die Zahl der Messungen pro Anschluss und Tag. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse sind verlässliche Daten.</p>
+    <p><strong>Speicherort, Nutzung und Löschung:</strong> Die Messungen liegen in einer Datenbank von Cloudflare (D1), deren Daten auf die EU beschränkt sind. Wir werten sie nur zusammengefasst aus, etwa als Durchschnitt je Netz in 10 × 10 km großen Gebieten, und zeigen diese Durchschnitte auf der Website und in der Netzkarte. Messungen werden nach spätestens 24 Monaten gelöscht. Du kannst deine Einwilligung jederzeit per E-Mail widerrufen, für die Zukunft. Weil wir keine Angaben speichern, die dich identifizieren, können wir eine einzelne Messung meist nur zuordnen, wenn du ungefähren Zeitpunkt und Ort nennst.</p>
+
     <p class="small mute">Stand: {updated}</p>
   </div>
 ) : (
@@ -67,6 +75,8 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
       <li>Your addresses are evaluated in your browser and not sent to us. For address suggestions, your search text goes to the Photon service (OpenStreetMap).</li>
       <li>The website runs on Cloudflare, which processes technically necessary connection data.</li>
       <li>Plan links are affiliate links. They contain nothing about you.</li>
+      <li>We store speed test results only with your consent, without your IP address and with a place rounded to 1 km at most.</li>
+      <li>We only store outage reports and notification sign-ups that you send yourself (section 7).</li>
     </ul>
 
     <h2>1. Controller</h2>
@@ -95,8 +105,7 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
     <h2>6. Fonts</h2>
     <p>Fonts are hosted on our own server. Loading the page makes no connection to Google Fonts or other font providers.</p>
 
-    <h2>7. Reporting an outage</h2>
-    <p>The “Report a problem” button currently transmits no data. We will update this policy before we store reports.</p>
+    <PrivacyNotify lang="en" />
 
     <h2>8. Contact by email</h2>
     <p>If you write to us, we process your address and message to reply (Art. 6(1)(b) or (f) GDPR) and delete them once your request is settled and no retention duty applies.</p>
@@ -109,6 +118,12 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
 
     <h2>10. Switzerland</h2>
     <p>For visitors from Switzerland, the Swiss Federal Act on Data Protection (FADP) also applies. The processing described and your rights apply accordingly.</p>
+
+    <h2>11. Speed test</h2>
+    <p><strong>Measuring:</strong> When you start a test on the “Speed test” page, your browser downloads test data from servers of Cloudflare, Inc. (speed.cloudflare.com) and sends test data there. Cloudflare technically receives your IP address and browser details. We use the open-source module @cloudflare/speedtest and have switched off its reporting of results to Cloudflare. So the page can suggest your network, it asks our server which network (operator identifier ASN and name) the connection comes from. This lookup is not stored. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is the test you asked for.</p>
+    <p><strong>Storing only with consent:</strong> Only when you tick the consent box and press “Save result” do we store: download, upload, ping and jitter, the network you chose, the connection type, the country, the time rounded to the hour, the operator identifier (ASN) of your connection and, if you give a place, the 1 × 1 km grid cell and whether it came from location sharing or a typed place. If you share your location, your browser itself converts it to the grid cell; exact coordinates never leave your device. For a typed place, section 3 applies. We store no IP address and no device identifier. The legal basis is your consent (Art. 6(1)(a) GDPR).</p>
+    <p><strong>Abuse protection:</strong> To prevent mass false entries, we derive a one-way hash from your IP address, the date and a secret key, store it with the result and delete it after 25 hours at most. This limits the number of results per connection and day. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is reliable data.</p>
+    <p><strong>Storage location, use and deletion:</strong> Results are kept in a Cloudflare database (D1) whose data is restricted to the EU. We only analyse them in aggregate, for example as averages per network in 10 × 10 km areas, and show these averages on the website and in the coverage map. Results are deleted after 24 months at the latest. You can withdraw your consent at any time by email, with effect for the future. As we store nothing that identifies you, we can usually only find a single result if you tell us roughly when and where you tested.</p>
 
     <p class="small mute">Last updated: {updated}</p>
   </div>

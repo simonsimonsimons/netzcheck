@@ -29,6 +29,8 @@ export interface Plan {
   checked?: string;
   termMonths: number; // 1 = monthly cancellable
   fiveG: boolean;
+  /** Provider's own plan page, used until an affiliate link exists */
+  url?: string;
   /** Affiliate deep link from the partner network. Unset until the program is approved. */
   affiliateUrl?: string;
 }
@@ -141,15 +143,17 @@ export function cheapestPlan(market: Market, carrierId: string): Plan | undefine
 }
 
 /**
- * Outbound link for a plan with tracking: subId says which page and position
- * produced the click, so revenue can be attributed to SEO pages (e.g. outage pages).
- * Without an approved affiliate link it falls back to the brand search, so the button never dead-ends.
+ * Outbound link for a plan. Order: affiliate link with subId (which page and position
+ * produced the click, so revenue can be attributed to SEO pages such as outage pages),
+ * else the provider's own plan page, else a brand search so the button never dead-ends.
  */
 export function offerUrl(plan: Plan, subId: string): string {
-  const base = plan.affiliateUrl ?? `https://www.google.com/search?q=${encodeURIComponent(`${plan.brand} ${plan.name}`)}`;
-  const u = new URL(base);
-  if (plan.affiliateUrl) u.searchParams.set("subid", subId.slice(0, 100));
-  return u.href;
+  if (plan.affiliateUrl) {
+    const u = new URL(plan.affiliateUrl);
+    u.searchParams.set("subid", subId.slice(0, 100));
+    return u.href;
+  }
+  return plan.url ?? `https://www.google.com/search?q=${encodeURIComponent(`${plan.brand} ${plan.name}`)}`;
 }
 
 /** "fraenk" instead of "fraenk fraenk", "O2 Mobile M" stays as is. */

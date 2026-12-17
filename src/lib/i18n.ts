@@ -26,6 +26,7 @@ export const SEG = {
   imprint: { de: "impressum", en: "imprint" },
   privacy: { de: "datenschutz", en: "privacy" },
   atlas: { de: "funkloch-atlas", en: "dead-zone-atlas" },
+  speedtest: { de: "netztest", en: "speed-test" },
 } as const;
 
 export const path = {
@@ -39,6 +40,7 @@ export const path = {
   privacy: (loc: Locale) => `/${loc}/${SEG.privacy[parseLocale(loc).lang]}/`,
   atlas: (loc: Locale) => `/${loc}/${SEG.atlas[parseLocale(loc).lang]}/`,
   atlasDistrict: (loc: Locale, slug: string) => `/${loc}/${SEG.atlas[parseLocale(loc).lang]}/${slug}/`,
+  speedtest: (loc: Locale) => `/${loc}/${SEG.speedtest[parseLocale(loc).lang]}/`,
 };
 
 /** Locales of one language, e.g. all German ones. Legal pages exist per language. */

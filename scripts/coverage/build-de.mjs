@@ -7,12 +7,18 @@
 //   node scripts/coverage/build-de.mjs --inspect       print the CSV header and sample rows
 //   node scripts/coverage/build-de.mjs --auto          as used by `npm run build`, see below
 //
-// Output (not committed, rebuilt on deploy):
+// Run by the GitHub Action "Abdeckungsdaten aktualisieren" (.github/workflows/coverage-data.yml),
+// which commits the output in a pull request. Cloudflare Pages only serves the committed files.
+//
+// Output:
 //   public/coverage/de/<tx>-<ty>.bin     gzip, 10,000 uint16 cells per 10 km tile
 //   src/data/generated/coverage-de.json  data release, source, license and city statistics
+//   (the network-count format goes to public/coverage/de-netze and coverage-de-netze.json)
 //
-// --auto runs only on Cloudflare Pages (CF_PAGES=1) or with COVERAGE_BUILD=1, so local
-// builds and CI stay fast. If the download fails on a production build (branch main),
+// --auto runs only with COVERAGE_BUILD=1 (set it in the Cloudflare Pages environment to
+// build real data on deploy). It no longer runs on every Pages build: on 2026-12-17 the
+// step never finished there, and Pages builds one deployment at a time, so every later
+// deploy queued behind it. Local builds and CI stay fast either way. If the download fails on a production build (branch main),
 // the build fails and the previous deployment stays live; elsewhere the site falls back
 // to sample data and says so.
 //
@@ -28,7 +34,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
-import { buildAtlas, loadDistricts } from "./atlas-de.mjs";
+import { buildAtlas, cellReader, loadDistricts } from "./atlas-de.mjs";
 import { BITS, CELL, TECH, TILE, TILE_CELLS, locate, techAt, techScore, tileName, toLaea } from "../../src/lib/grid.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -130,8 +136,16 @@ export function detectSchema(header, rows, override = {}) {
     cols.push({ i, op: OPERATORS.indexOf(op), tech: techOf(name) }); // tech 0: value carries the technology
   });
   if (cols.length) return { cell, kind: "wide", cols };
+  // The published Bundesnetzagentur files (2026): per cell only how MANY networks offer each
+  // technology, e.g. id,gsm_out,lte,nr_sa,nr_gesamt with values 0..4. No operator names.
+  const counts = COUNT_SLOTS.map((re) => h.findIndex((n) => re.test(n)));
+  if (counts.filter((i) => i >= 0).length >= 2) return { cell, kind: "counts", cols: counts.map((i, slot) => ({ i, slot })).filter((c) => c.i >= 0) };
   throw new Error("No operator columns found (expected e.g. telekom_5g … or a column 'betreiber').");
 }
+
+/** Columns of the network-count format, in slot order: 2G, 4G, 5G (any), 5G SA. */
+export const COUNT_SLOTS = [/^ (gsm|gsm out|2g) $/, /^ (lte|4g) $/, /^ (nr gesamt|nr|5g|5g gesamt) $/, /^ (nr sa|5g sa) $/];
+export const COUNT_NAMES = ["g2", "g4", "g5", "g5sa"];
 
 // ---------- conversion ----------
 
@@ -154,8 +168,15 @@ function cellOf(schema, r) {
   return Number.isFinite(lat) && Number.isFinite(lon) ? toLaea(lat, lon) : undefined;
 }
 
-/** [operator index, technology] pairs a row reports. */
+/** [operator index, technology] pairs a row reports; for the count format [slot, networks]. */
 function* coverageOf(schema, r) {
+  if (schema.kind === "counts") {
+    for (const c of schema.cols) {
+      const n = Math.round(Number(String(r[c.i] ?? "").replace(",", ".")));
+      if (n > 0) yield [c.slot, Math.min(n, 7)];
+    }
+    return;
+  }
   if (schema.kind === "wide") {
     for (const c of schema.cols) {
       const v = r[c.i] ?? "";
@@ -184,6 +205,12 @@ export class TileSet {
     if (!t) this.tiles.set(key, (t = new Uint16Array(TILE_CELLS * TILE_CELLS)));
     const cur = techAt(t[i], op);
     if (tech > cur) t[i] = (t[i] & ~(0b111 << (op * BITS))) | (tech << (op * BITS));
+  }
+  /** Makes sure the tile of a point exists, so cells reported with no network read as 0, not as "no data". */
+  touch(e, n) {
+    const { tx, ty } = locate(e, n);
+    const key = `${tx},${ty}`;
+    if (!this.tiles.has(key)) this.tiles.set(key, new Uint16Array(TILE_CELLS * TILE_CELLS));
   }
   /** Cell value at a point; undefined outside the data. */
   at(e, n) {
@@ -223,11 +250,13 @@ export async function convert(lines, override = {}) {
   const set = new TileSet();
   let header, split, schema;
   const buffer = [];
+  const t0 = Date.now();
   const take = (r) => {
-    set.rows++;
+    if (++set.rows % 2_000_000 === 0) console.log(`coverage: ${(set.rows / 1e6).toFixed(0)} M rows, ${set.tiles.size} tiles, ${Math.round((Date.now() - t0) / 1000)} s`);
     const pos = cellOf(schema, r);
     if (!pos) return;
     let any = false;
+    if (schema.kind === "counts") set.touch(pos.e, pos.n);
     for (const [op, tech] of coverageOf(schema, r)) { set.add(pos.e, pos.n, op, tech); any = true; }
     if (any) set.cells++;
   };
@@ -254,17 +283,72 @@ export async function convert(lines, override = {}) {
   return { set, header, schema };
 }
 
-/** Area statistics for a circle around a city centre. */
-export function cityStats(set, lat, lon, radius = CITY_RADIUS_M) {
+/** Area statistics of the count format: share with at least one / all networks, per technology. */
+export function cityCounts(set, lat, lon, networks, radius = CITY_RADIUS_M) {
   const c = toLaea(lat, lon);
-  const out = OPERATORS.map(() => ({ sum: 0, g5: 0, g4: 0, any: 0 }));
+  const out = COUNT_NAMES.map(() => ({ some: 0, all: 0 }));
+  let cells = 0, dead = 0;
+  for (let n = c.n - radius; n <= c.n + radius; n += CELL) {
+    for (let e = c.e - radius; e <= c.e + radius; e += CELL) {
+      if ((e - c.e) ** 2 + (n - c.n) ** 2 > radius ** 2) continue;
+      const v = set.at(e, n) ?? 0;
+      cells++;
+      if (!techAt(v, 0) && !techAt(v, 1)) dead++;
+      COUNT_NAMES.forEach((_, k) => {
+        const x = techAt(v, k);
+        if (x > 0) out[k].some++;
+        if (x >= networks) out[k].all++;
+      });
+    }
+  }
+  const pct = (x) => Math.round((1000 * x) / cells) / 10;
+  return { ...Object.fromEntries(COUNT_NAMES.map((name, k) => [name, { some: pct(out[k].some), all: pct(out[k].all) }])), none: pct(dead) };
+}
+
+/**
+ * Estimated per-operator tiles from a count TileSet: a cell where k networks offer a
+ * technology is given to the k operators with the largest national share for it
+ * (order in sources.json, estimate.order). An estimate, labelled as such on the site.
+ */
+export function estimateOperators(counts, order) {
+  const est = new TileSet();
+  const rank = COUNT_NAMES.map((name) => OPERATORS.map((op) => {
+    const r = (order[name] ?? []).indexOf(op);
+    return r < 0 ? Infinity : r;
+  }));
+  // Best technology code per slot: 2G=1, 4G=2, 5G=3, 5G SA=4.
+  const code = [TECH.g2, TECH.g4, TECH.g5, TECH.g5sa];
+  for (const [key, cells] of counts.tiles) {
+    const out = new Uint16Array(cells.length);
+    for (let i = 0; i < cells.length; i++) {
+      const v = cells[i];
+      if (!v) continue;
+      let w = 0;
+      for (let op = 0; op < OPERATORS.length; op++) {
+        let best = 0;
+        for (let k = 0; k < COUNT_NAMES.length; k++) if (techAt(v, k) > rank[k][op] && code[k] > best) best = code[k];
+        w |= best << (op * BITS);
+      }
+      out[i] = w;
+    }
+    est.tiles.set(key, out);
+  }
+  est.rows = counts.rows;
+  est.cells = counts.cells;
+  return est;
+}
+
+/** Area statistics for a circle around a city centre. */
+export function cityStats(set, lat, lon, radius = CITY_RADIUS_M, operators = OPERATORS) {
+  const c = toLaea(lat, lon);
+  const out = operators.map(() => ({ sum: 0, g5: 0, g4: 0, any: 0 }));
   let cells = 0;
   for (let n = c.n - radius; n <= c.n + radius; n += CELL) {
     for (let e = c.e - radius; e <= c.e + radius; e += CELL) {
       if ((e - c.e) ** 2 + (n - c.n) ** 2 > radius ** 2) continue;
       const v = set.at(e, n) ?? 0;
       cells++;
-      OPERATORS.forEach((_, op) => {
+      operators.forEach((_, op) => {
         const t = techAt(v, op);
         out[op].sum += techScore(t);
         if (t >= TECH.g5) out[op].g5++;
@@ -274,28 +358,41 @@ export function cityStats(set, lat, lon, radius = CITY_RADIUS_M) {
     }
   }
   const pct = (x) => Math.round((100 * x) / cells);
-  return Object.fromEntries(OPERATORS.map((id, op) => [id, {
+  return Object.fromEntries(operators.map((id, op) => [id, {
     score: Math.round(out[op].sum / cells), g5: pct(out[op].g5), g4: pct(out[op].g4), any: pct(out[op].any),
   }]));
 }
 
 // ---------- I/O ----------
 
-async function download(url, dir) {
+export async function download(url, dir) {
   mkdirSync(dir, { recursive: true });
   const file = join(dir, basename(new URL(url).pathname));
   if (existsSync(file)) { console.log(`coverage: using cached ${file}`); return file; }
   console.log(`coverage: downloading ${url}`);
-  const res = await fetch(url, { headers: { "user-agent": "netzcheck-coverage-build" } });
+  // Abort when no bytes arrive for a minute, so a stalled server fails the job instead of hanging it.
+  const ctrl = new AbortController();
+  let stall = setTimeout(() => ctrl.abort(), 60_000);
+  const res = await fetch(url, { headers: { "user-agent": "netzcheck-coverage-build" }, signal: ctrl.signal });
   if (!res.ok || !res.body) throw new Error(`Download failed: HTTP ${res.status}`);
-  await pipeline(Readable.fromWeb(res.body), createWriteStream(`${file}.part`));
+  let bytes = 0, logged = 0;
+  const body = Readable.fromWeb(res.body);
+  body.on("data", (chunk) => {
+    bytes += chunk.length;
+    clearTimeout(stall);
+    stall = setTimeout(() => ctrl.abort(), 60_000);
+    if (bytes - logged > 20e6) { logged = bytes; console.log(`coverage: ${Math.round(bytes / 1e6)} MB`); }
+  });
+  try { await pipeline(body, createWriteStream(`${file}.part`)); }
+  finally { clearTimeout(stall); }
+  console.log(`coverage: downloaded ${Math.round(bytes / 1e6)} MB`);
   const { renameSync } = await import("node:fs");
   renameSync(`${file}.part`, file);
   return file;
 }
 
 /** Line stream of the (first) CSV in a ZIP, or of a plain CSV. */
-function csvLines(file) {
+export function csvLines(file) {
   let input;
   if (/\.zip$/i.test(file)) {
     // unzip where installed, else Python's zipfile (both exist on Cloudflare's and GitHub's build images).
@@ -311,30 +408,35 @@ function csvLines(file) {
 }
 
 /**
- * Funkloch-Atlas per district. Optional: if the boundaries cannot be loaded the site
- * simply has no atlas pages, the address check is not affected.
+ * Funkloch-Atlas per district, from the official counts (no per-operator estimate).
+ * Optional: if the boundaries cannot be loaded the site simply has no atlas pages.
  */
-async function writeAtlas(set) {
+async function writeAtlas(set, schema) {
   const outJson = join(ROOT, "src/data/generated/atlas-de.json");
   const outCsv = join(ROOT, "public/atlas/funkloch-atlas-de.csv");
-  rmSync(outJson, { force: true });
   try {
     const districts = await loadDistricts(join(ROOT, ".cache/coverage"));
     if (districts.length < 300) throw new Error(`only ${districts.length} districts in the boundary data`);
     const { json, csv } = buildAtlas(set, districts, {
-      operators: OPERATORS, main: ["telekom", "vodafone", "o2"], stand: SOURCES.stand, year: new Date().getFullYear(),
+      read: cellReader(schema.kind === "counts" ? "counts" : "operators", OPERATORS.length),
+      stand: SOURCES.stand, year: Number(SOURCES.stand.slice(0, 4)),
     });
+    mkdirSync(dirname(outJson), { recursive: true });
     writeFileSync(outJson, JSON.stringify(json));
     mkdirSync(dirname(outCsv), { recursive: true });
     writeFileSync(outCsv, csv);
     console.log(`atlas: ${json.districts.length} districts, most dead spots: ${json.districts[0].name} (${json.districts[0].index} %)`);
   } catch (e) {
+    // Keep the last committed atlas rather than deleting it.
     console.warn(`atlas: skipped (${e instanceof Error ? e.message : e})`);
   }
 }
 
-function writeOutput(set, header, schema) {
-  const tileDir = join(ROOT, "public/coverage/de");
+function writeOutput(set, header, schema, extra = {}) {
+  // The count format is a different dataset: per-operator readers must not mistake it for theirs.
+  const counts = schema.kind === "counts";
+  const name = counts ? "de-netze" : "de";
+  const tileDir = join(ROOT, `public/coverage/${name}`);
   rmSync(tileDir, { recursive: true, force: true });
   mkdirSync(tileDir, { recursive: true });
   for (const [key, cells] of set.tiles) {
@@ -344,14 +446,18 @@ function writeOutput(set, header, schema) {
     writeFileSync(join(tileDir, tileName(tx, ty)), gzipSync(buf, { level: 9 }));
   }
   const geo = JSON.parse(readFileSync(join(ROOT, "src/data/city-geo.json"), "utf8")).DE;
-  const cities = Object.fromEntries(Object.entries(geo).map(([slug, [lat, lon]]) => [slug, cityStats(set, lat, lon)]));
+  const networks = SOURCES.networks ?? OPERATORS.length;
+  const cities = Object.fromEntries(Object.entries(geo).map(([slug, [lat, lon]]) =>
+    [slug, counts ? cityCounts(set, lat, lon, networks) : cityStats(set, lat, lon)]));
   const meta = {
     stand: SOURCES.stand, source: SOURCES.source, sourceUrl: SOURCES.sourceUrl,
     license: SOURCES.license, licenseUrl: SOURCES.licenseUrl,
-    operators: OPERATORS, tile: TILE, cell: CELL, tiles: set.tiles.size, cityRadius: CITY_RADIUS_M, cities,
+    ...(counts ? { kind: "counts", slots: COUNT_NAMES, networks } : { operators: OPERATORS }),
+    ...extra,
+    tile: TILE, cell: CELL, tiles: set.tiles.size, cityRadius: CITY_RADIUS_M, cities,
   };
   mkdirSync(join(ROOT, "src/data/generated"), { recursive: true });
-  writeFileSync(join(ROOT, "src/data/generated/coverage-de.json"), JSON.stringify(meta, null, 1));
+  writeFileSync(join(ROOT, `src/data/generated/coverage-${name}.json`), JSON.stringify(meta, null, 1));
   console.log(`coverage: ${set.rows.toLocaleString("en")} rows, ${set.cells.toLocaleString("en")} covered cells, ${set.tiles.size} tiles (${schema.kind}, columns: ${header.join(" | ")})`);
 }
 
@@ -359,7 +465,7 @@ async function main() {
   const args = process.argv.slice(2);
   const arg = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
   const auto = args.includes("--auto");
-  if (auto && !process.env.CF_PAGES && !process.env.COVERAGE_BUILD) {
+  if (auto && !process.env.COVERAGE_BUILD) {
     console.log("coverage: skipped (set COVERAGE_BUILD=1 to build real coverage data locally)");
     return;
   }
@@ -368,14 +474,39 @@ async function main() {
   try {
     const file = arg("--input") ?? (await download(SOURCES.url, join(ROOT, ".cache/coverage")));
     if (args.includes("--inspect")) {
-      let k = 0;
-      for await (const line of csvLines(file)) { console.log(line); if (++k > 12) break; }
+      // First lines, then how often each value occurs per column over the whole file,
+      // so the meaning of numeric codes (e.g. operator count or bit mask) can be read off.
+      let k = 0, header, split;
+      const hist = [];
+      for await (const line of csvLines(file)) {
+        if (k < 13) console.log(line);
+        if (!header) { split = splitter(guessDelim(line)); header = split(line); header.forEach(() => hist.push(new Map())); k++; continue; }
+        split(line).forEach((v, i) => { const m = hist[i]; if (m && (m.size < 64 || m.has(v))) m.set(v, (m.get(v) ?? 0) + 1); });
+        k++;
+      }
+      console.log(`coverage: ${(k - 1).toLocaleString("en")} rows`);
+      header.forEach((h, i) => {
+        if (hist[i].size >= 64) { console.log(`coverage: column ${h}: 64+ distinct values`); return; }
+        const vals = [...hist[i]].sort((x, y) => (Number(x[0]) - Number(y[0])) || x[0].localeCompare(y[0]));
+        console.log(`coverage: column ${h}: ${vals.map(([v, n]) => `${v}=${n.toLocaleString("en")}`).join(", ")}`);
+      });
       process.exit(0);
     }
     const { set, header, schema } = await convert(csvLines(file), override);
     if (!set.cells) throw new Error(`No covered cells found. Columns: ${header.join(" | ")}. Run with --inspect and add scripts/coverage/schema-de.json.`);
     writeOutput(set, header, schema);
-    await writeAtlas(set);
+    await writeAtlas(set, schema);
+    if (schema.kind === "counts" && SOURCES.estimate) {
+      // Per-operator estimate for the network comparison (see estimateOperators).
+      const est = estimateOperators(set, SOURCES.estimate.order);
+      writeOutput(est, header, { kind: "estimated" }, {
+        estimated: true,
+        note: {
+          de: "Wie viele Netze an einem Ort 2G, 4G oder 5G haben, stammt aus amtlichen Daten der Bundesnetzagentur. Welches Netz das jeweils ist, schätzen wir nach der bundesweiten Abdeckung der Betreiber. Gerechnet wird für draußen.",
+          en: "How many networks offer 2G, 4G or 5G at a place comes from official Bundesnetzagentur data. Which network that is, we estimate from each operator's nationwide coverage. Calculated for outdoors.",
+        },
+      });
+    }
   } catch (e) {
     const production = process.env.CF_PAGES_BRANCH === "main";
     console.error(`coverage: ${e instanceof Error ? e.message : e}`);

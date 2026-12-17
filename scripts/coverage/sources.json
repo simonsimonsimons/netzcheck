@@ -2,8 +2,44 @@
   "DE": {
     "_update": "Bundesnetzagentur publishes a new release twice a year. Take the link 'Mobilfunkdaten' (CSV in ZIP) from https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/Downloads/start.html and update url and stand.",
     "url": "https://data.bundesnetzagentur.de/Bundesnetzagentur/GIGA/DE/MobilfunkMonitoring/2606/202607_MobilfunkMonitoring.zip",
+    "gpkgUrl": "https://data.bundesnetzagentur.de/Bundesnetzagentur/GIGA/DE/MobilfunkMonitoring/2606/202607_Geodaten_MobilfunkMonitoring.zip",
     "stand": "2026-06",
-    "operators": ["telekom", "vodafone", "o2", "1und1"],
+    "operators": [
+      "telekom",
+      "vodafone",
+      "o2",
+      "1und1"
+    ],
+    "networks": 4,
+    "estimate": {
+      "_comment": "The published files only give the NUMBER of networks per cell and technology. Simon chose (2026-12-17) to estimate which ones: a cell with k networks gets the k operators with the largest national area share for that technology. Shares from 'Mobilfunkstatistik nach Netzbetreiber', Stand Juni 2026 (Telekom/Vodafone/Telefónica/1&1: 2G 98.8/98.3/98.4/0.0, 4G 92.6/92.2/88.3/3.0, 5G 89.9/77.2/80.2/2.1 %). 5G SA: no figures, 5G order used.",
+      "order": {
+        "g2": [
+          "telekom",
+          "o2",
+          "vodafone"
+        ],
+        "g4": [
+          "telekom",
+          "vodafone",
+          "o2",
+          "1und1"
+        ],
+        "g5": [
+          "telekom",
+          "o2",
+          "vodafone",
+          "1und1"
+        ],
+        "g5sa": [
+          "telekom",
+          "o2",
+          "vodafone",
+          "1und1"
+        ]
+      },
+      "statsUrl": "https://gigabitgrundbuch.bund.de/GIGA/DE/Downloads_Suche/aktuell/Auswertung_Bund_anbieterspezifisch.pdf?__blob=publicationFile&v=11"
+    },
     "source": {
       "de": "Bundesnetzagentur, Gigabit-Grundbuch, Mobilfunk-Monitoring",
       "en": "Bundesnetzagentur (Federal Network Agency), Gigabit-Grundbuch, mobile coverage monitoring"
@@ -11,5 +47,44 @@
     "sourceUrl": "https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/start.html",
     "license": "Datenlizenz Deutschland – Namensnennung – Version 2.0",
     "licenseUrl": "https://www.govdata.de/dl-de/by-2-0"
+  },
+  "AT": {
+    "_update": "Operators publish new files about once a quarter (Magenta puts the quarter in the file name, e.g. SPEED_26Q3.csv). The build looks for current .csv links on the pages below first and uses files only as a fallback. stand (YYYY-MM) is only a fallback: the build takes the newest rfc_date from the files.",
+    "stand": "2026-09",
+    "operators": [
+      "a1",
+      "magenta",
+      "drei"
+    ],
+    "codes": {
+      "A1TA": "a1",
+      "TMA": "magenta",
+      "H3A": "drei"
+    },
+    "pages": [
+      "https://www.rtr.at/TKP/was_wir_tun/telekommunikation/spectrum/framework/Open_Data.de.html",
+      "https://www.rtr.at/TKP/was_wir_tun/telekommunikation/spectrum/bands/3600MHz/Spectrum3600MHz_OpenData.de.html",
+      "https://www.magenta.at/unternehmen/rechtliches/versorgungsdaten_mba2020",
+      "https://www.magenta.at/unternehmen/rechtliches/versorgungsdaten",
+      "https://www.drei.at/de/info/netzabdeckung/versorgungsdaten-700-mhz-1500-mhz-2100-mhz.html",
+      "https://www.drei.at/de/info/netzabdeckung/versorgungsdaten-35-ghz.html"
+    ],
+    "files": [
+      "https://www.magenta.at/content/dam/magenta_at/csv/versorgungsdaten/SPEED_26Q3.csv",
+      "https://www.magenta.at/content/dam/magenta_at/csv/versorgungsdaten/SPEED_5G_26Q3.csv",
+      "https://www.drei.at/media/common/info/netzabdeckung/h3a-versorgung-rohdaten-700-1500-2100.csv",
+      "https://www.drei.at/media/common/info/netzabdeckung/h3a-versorgung-rohdaten.csv"
+    ],
+    "source": {
+      "de": "Versorgungsdaten der Netzbetreiber A1, Magenta und Drei (Open Data gemäß Frequenzbescheiden F 1/16 und F 7/16, Schnittstelle der RTR)",
+      "en": "Coverage data published by the operators A1, Magenta and Drei (open data under spectrum decisions F 1/16 and F 7/16, RTR interface)"
+    },
+    "sourceUrl": "https://www.rtr.at/TKP/was_wir_tun/telekommunikation/spectrum/framework/Open_Data.de.html",
+    "license": "Creative Commons Namensnennung 4.0 International (CC BY 4.0)",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/deed.de",
+    "note": {
+      "de": "Netzabdeckung aus den Versorgungsdaten, die A1, Magenta und Drei laut Frequenzbescheid offen veröffentlichen müssen (Frequenzen der 5G-Auktionen). Gerechnet wird für draußen, in Gebäuden kann der Empfang schwächer sein.",
+      "en": "Coverage comes from the coverage data A1, Magenta and Drei must publish openly under their spectrum licences (5G auction bands). It is calculated for outdoors; indoor reception can be weaker."
+    }
   }
 }

@@ -1,7 +1,14 @@
 ---
 import Base from "../../layouts/Base.astro";
 import Checker from "../../components/Checker.astro";
+import ShareBox from "../../components/ShareBox.astro";
+import { familyPath, ts } from "../../lib/i18n-share";
+import Notify from "../../components/Notify.astro";
 import { LOCALES, parseLocale, path, t, type Locale } from "../../lib/i18n";
+import { MOVE_TEXT, movePath } from "../../lib/move-text";
+import { ROUTE_TEXT, routePath, routeTitle, routesOf } from "../../lib/routes";
+import { atlasFor } from "../../lib/atlas";
+import { ATLAS_TEXT } from "../../lib/atlas-text";
 
 export function getStaticPaths() {
   return LOCALES.map((locale) => ({ params: { locale } }));
@@ -10,7 +17,11 @@ export function getStaticPaths() {
 const locale = Astro.params.locale as Locale;
 const { lang, market } = parseLocale(locale);
 const d = t(locale);
+const s = ts(locale);
 const country = market.name[lang];
+const routes = routesOf(market.code);
+// Funkloch-Atlas: the 12 districts with the most dead spots, when the data build produced it.
+const atlas = atlasFor(market.code);
 const jsonLd = [
   {
     "@context": "https://schema.org",
@@ -26,8 +37,22 @@ const jsonLd = [
 ---
 <Base locale={locale} title={d.homeTitle(country)} description={d.homeDesc(country)} altPath={path.home} alternates={LOCALES.slice()} jsonLd={jsonLd}>
   <Checker locale={locale} />
+  <ShareBox locale={locale} />
+  <section class="band family-cta">
+    <div class="wrap">
+      <h2>{s.famCta}</h2>
+      <p class="lede">{s.famCtaLede}</p>
+      <a class="btn" href={familyPath(locale)}>{s.famH1}</a>
+    </div>
+  </section>
+  <section class="band" style="padding-bottom:0">
+    <div class="wrap">
+      <Notify locale={locale} kind="reminder" />
+    </div>
+  </section>
   <section class="band">
     <div class="wrap">
+      <p class="links" style="margin:0 0 40px"><a href={movePath.page(locale)}>{MOVE_TEXT[lang].nav}</a></p>
       <h2>{d.allOutagesNav}</h2>
       <ul class="links" style="margin-top:14px">
         {market.cities.flatMap((c) => market.carriers.map((n) => (
@@ -42,6 +67,18 @@ const jsonLd = [
       <ul class="links" style="margin-top:14px">
         {market.carriers.map((n) => <li><a href={path.plans(locale, n.id)}>{d.plansH1(n.name)}</a></li>)}
       </ul>
+      {routes.length > 0 && <>
+        <h2 style="margin-top:40px"><a href={routePath.index(locale)}>{ROUTE_TEXT[lang].nav}</a></h2>
+        <ul class="links" style="margin-top:14px">
+          {routes.map((r) => <li><a href={routePath.route(locale, r.slug)}>{routeTitle(r)}</a></li>)}
+        </ul>
+      </>}
+      {atlas && <>
+        <h2 style="margin-top:40px"><a href={path.atlas(locale)}>{ATLAS_TEXT[lang].indexH1(atlas.year)}</a></h2>
+        <ul class="links" style="margin-top:14px">
+          {atlas.districts.slice(0, 12).map((x) => <li><a href={path.atlasDistrict(locale, x.slug)}>{x.name}</a></li>)}
+        </ul>
+      </>}
     </div>
   </section>
 </Base>

@@ -123,46 +123,66 @@ export function eachCell(rings, visit) {
 const pct = (x, n) => (n ? Math.round((1000 * x) / n) / 10 : 0);
 
 /**
- * Coverage shares for one district.
- * @param {import("./build-de.mjs").TileSet} set
- * @param {number[][][]} rings
- * @param {string[]} operators all operators in the cells, by bit index
- * @param {string[]} main operators that count for the index and the pairs
+ * How many networks offer 4G (or better), 5G, or anything at all in one cell.
+ * The published Bundesnetzagentur files give these counts directly ("counts" tiles:
+ * 3 bits per technology slot 2G, 4G, 5G, 5G SA). Per-operator tiles are counted.
+ * Nothing here depends on which operator covers a cell, so the atlas needs no estimate.
+ * @param {"counts" | "operators"} kind
+ * @param {number} operators number of operators in per-operator tiles
+ * @returns {(v: number) => { k4: number, k5: number, any: boolean }}
  */
-export function districtStats(set, rings, operators, main) {
-  const mainIdx = main.map((id) => operators.indexOf(id));
-  const ops = operators.map(() => ({ no4g: 0, g4: 0, g5: 0, none: 0 }));
-  const pairs = [];
-  for (let a = 0; a < mainIdx.length; a++) for (let b = a + 1; b < mainIdx.length; b++) pairs.push({ a, b, no4g: 0 });
-  let cells = 0, white = 0;
+export function cellReader(kind, operators = 4) {
+  if (kind === "counts") {
+    return (v) => {
+      const k5 = Math.max(techAt(v, 2), techAt(v, 3));
+      return { k4: Math.max(techAt(v, 1), k5), k5, any: v !== 0 };
+    };
+  }
+  return (v) => {
+    let k4 = 0, k5 = 0;
+    for (let op = 0; op < operators; op++) {
+      const t = techAt(v, op);
+      if (t >= TECH.g4) k4++;
+      if (t >= TECH.g5) k5++;
+    }
+    return { k4, k5, any: v !== 0 };
+  };
+}
+
+/** Networks the dead-spot share is averaged over (Telekom, Vodafone, O2; 1&1 is still small). */
+export const MAIN_NETWORKS = 3;
+
+/**
+ * Coverage shares for one district, all in percent of its land area.
+ * @param {{ tiles: Map<string, Uint16Array> }} set
+ * @param {number[][][]} rings
+ * @param {(v: number) => { k4: number, k5: number, any: boolean }} read
+ */
+export function districtStats(set, rings, read) {
+  let cells = 0, white = 0, dead = 0, single = 0, multi = 0, g5 = 0, sum4 = 0, gap = 0;
   let tileKey = "", tile;
   eachCell(rings, (col, row) => {
     const tx = Math.floor(col / TILE_CELLS), ty = Math.floor(row / TILE_CELLS);
     const key = `${tx},${ty}`;
     if (key !== tileKey) { tileKey = key; tile = set.tiles.get(key); }
     const v = tile ? tile[(row - ty * TILE_CELLS) * TILE_CELLS + (col - tx * TILE_CELLS)] : 0;
+    const { k4, k5, any } = read(v);
     cells++;
-    let any4g = false;
-    const has4g = [];
-    operators.forEach((_, op) => {
-      const t = techAt(v, op);
-      const o = ops[op];
-      if (t >= TECH.g4) { o.g4++; any4g = true; } else o.no4g++;
-      if (t >= TECH.g5) o.g5++;
-      if (t === TECH.none) o.none++;
-      has4g[op] = t >= TECH.g4;
-    });
-    if (!any4g) white++;
-    for (const p of pairs) if (!has4g[mainIdx[p.a]] && !has4g[mainIdx[p.b]]) p.no4g++;
+    if (!any) dead++;
+    if (k4 === 0) white++;
+    else if (k4 === 1) single++;
+    else multi++;
+    if (k5 > 0) g5++;
+    sum4 += k4;
+    gap += (MAIN_NETWORKS - Math.min(k4, MAIN_NETWORKS)) / MAIN_NETWORKS;
   });
-  const perOp = Object.fromEntries(operators.map((id, op) => [id, {
-    g4: pct(ops[op].g4, cells), g5: pct(ops[op].g5, cells), no4g: pct(ops[op].no4g, cells), none: pct(ops[op].none, cells),
-  }]));
-  const index = mainIdx.length ? Math.round(10 * mainIdx.reduce((s, op) => s + perOp[operators[op]].no4g, 0) / mainIdx.length) / 10 : 0;
   return {
     km2: Math.round((cells * CELL * CELL) / 1e6),
-    index, white: pct(white, cells), ops: perOp,
-    pairs: pairs.map((p) => ({ ops: [main[p.a], main[p.b]], no4g: pct(p.no4g, cells) })),
+    // Share of the area where a network, on average, has no 4G. Higher = more dead spots.
+    index: pct(gap, cells),
+    white: pct(white, cells), dead: pct(dead, cells), single: pct(single, cells), multi: pct(multi, cells),
+    g5: pct(g5, cells),
+    avg: cells ? Math.round((100 * sum4) / cells) / 100 : 0,
   };
 }
 
@@ -181,26 +201,27 @@ export async function loadDistricts(cacheDir) {
 
 /**
  * Builds the atlas JSON (for the pages) and a CSV (for journalists).
- * @param {import("./build-de.mjs").TileSet} set
- * @param {{ operators: string[], main: string[], stand: string, year: number }} opts
+ * @param {{ tiles: Map<string, Uint16Array> }} set
  * @param {any[]} districts from parseDistricts
+ * @param {{ read: (v: number) => { k4: number, k5: number, any: boolean }, stand: string, year: number }} opts
  */
 export function buildAtlas(set, districts, opts) {
   const rows = districts.map((d) => ({
     ags: d.ags, slug: d.slug, name: d.name, gen: d.gen, bez: d.bez, city: d.city, land: d.land,
-    ...districtStats(set, d.rings, opts.operators, opts.main),
+    ...districtStats(set, d.rings, opts.read),
   })).filter((d) => d.km2 > 0);
   // Rank 1 = most dead spots. Ties: more area without any 4G first.
   rows.sort((a, b) => b.index - a.index || b.white - a.white || a.ags.localeCompare(b.ags));
   rows.forEach((r, i) => (r.rank = i + 1));
+  const num = (v) => String(v).replace(".", ","); // German spreadsheet apps
   const csv = [
-    ["rang", "ags", "kreis", "bundesland", "flaeche_km2", "funkloch_index", "weisse_flecken", ...opts.main.flatMap((id) => [`${id}_ohne_4g`, `${id}_5g`])].join(";"),
-    ...rows.map((r) => [r.rank, r.ags, r.name, r.land, r.km2, r.index, r.white, ...opts.main.flatMap((id) => [r.ops[id].no4g, r.ops[id].g5])].join(";")),
+    ["rang", "ags", "kreis", "bundesland", "flaeche_km2", "funkloch_anteil_prozent", "kein_netz_mit_4g_prozent", "kein_empfang_prozent", "nur_ein_netz_4g_prozent", "mind_zwei_netze_4g_prozent", "5g_prozent", "netze_mit_4g_schnitt"].join(";"),
+    ...rows.map((r) => [r.rank, r.ags, r.name, r.land, r.km2, r.index, r.white, r.dead, r.single, r.multi, r.g5, r.avg].map(num).join(";")),
   ].join("\n");
   return {
     json: {
-      stand: opts.stand, year: opts.year, main: opts.main,
-      boundary: { ...BOUNDARY_SOURCE, url: undefined, attribution: `© BKG (${opts.year}) dl-de/by-2-0` },
+      stand: opts.stand, year: opts.year,
+      boundary: { name: BOUNDARY_SOURCE.name, infoUrl: BOUNDARY_SOURCE.infoUrl, license: BOUNDARY_SOURCE.license, licenseUrl: BOUNDARY_SOURCE.licenseUrl, attribution: `© BKG (${opts.year}) dl-de/by-2-0` },
       districts: rows,
     },
     csv: `\uFEFF${csv}\n`,

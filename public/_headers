@@ -6,3 +6,15 @@
 # Hashed build assets never change, so browsers may keep them for a year
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Embeddable widget: may be framed by any site, never sends a referrer onward
+/embed/*
+  Content-Security-Policy: frame-ancestors *
+  Referrer-Policy: no-referrer
+  Cache-Control: public, max-age=3600
+/embed.js
+  Cache-Control: public, max-age=86400
+
+# Service worker for push notifications: always fetch the current version
+/sw.js
+  Cache-Control: no-cache

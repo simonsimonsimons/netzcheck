@@ -1,0 +1,66 @@
+---
+// Overview of all routes in a country, grouped by train and Autobahn.
+import Base from "../../layouts/Base.astro";
+import CoverageSource from "../CoverageSource.astro";
+import { parseLocale, type Locale } from "../../lib/i18n";
+import { coverageMeta } from "../../lib/coverage-real";
+import { ROUTE_LOCALES, ROUTE_TEXT, routePath, routeStats, routeTitle, routesOf, sampleShare } from "../../lib/routes";
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const rt = ROUTE_TEXT[lang];
+const routes = routesOf(market.code).map((r) => {
+  const stats = routeStats(market.code, r.slug);
+  return { r, stats, nets: market.carriers.map((c) => ({ c, g4: stats?.ops[c.id]?.g4 ?? sampleShare(r.slug, c.id) })) };
+});
+const groups = (["rail", "road"] as const).map((kind) => ({ kind, items: routes.filter((x) => x.r.kind === kind) }));
+const real = routes.some((x) => x.stats);
+const meta = coverageMeta(market.code);
+const jsonLd = [{
+  "@context": "https://schema.org", "@type": "ItemList", name: rt.indexH1,
+  itemListElement: routes.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: routeTitle(x.r), url: new URL(routePath.route(locale, x.r.slug), Astro.site).href })),
+}];
+const alternates = ROUTE_LOCALES.filter((l) => parseLocale(l).country === market.code);
+---
+<Base locale={locale} title={rt.indexTitle} description={rt.indexDesc} altPath={routePath.index} alternates={alternates} jsonLd={jsonLd}>
+  <section class="band field">
+    <div class="wrap">
+      <h1>{rt.indexH1}</h1>
+      <p class="lede">{rt.indexDesc}</p>
+      {!real && <p class="sample">{rt.sample}</p>}
+      {real && meta && <CoverageSource meta={meta} lang={lang} />}
+    </div>
+  </section>
+  {groups.map(({ kind, items }) => (
+    <section class="band">
+      <div class="wrap">
+        <h2>{rt[kind]}</h2>
+        <table class="board">
+          <thead><tr><th scope="col">{rt.colRoute}</th><th scope="col">{rt.km}</th>{market.carriers.map((c) => <th scope="col">{c.name} 4G/5G</th>)}</tr></thead>
+          <tbody>
+            {items.map(({ r, stats, nets }) => {
+              const top = Math.max(...nets.map((n) => n.g4));
+              return (
+                <tr>
+                  <th scope="row"><a href={routePath.route(locale, r.slug)}>{routeTitle(r)}</a></th>
+                  <td>{stats ? Math.round(stats.km) : "–"}</td>
+                  {nets.map((n) => <td class:list={{ top: n.g4 === top }}>{n.g4} %</td>)}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+</Base>
+<style>
+  .board { width: 100%; border-collapse: collapse; margin-top: 16px; border-top: 2px solid var(--ink); }
+  .board th, .board td { text-align: left; padding: 12px 8px; border-bottom: 1px solid var(--rule); }
+  .board thead th { font-size: 14px; color: var(--mute); font-weight: 400; }
+  .board td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .board td.top { font-weight: 700; }
+  .board th[scope="row"] a { font-weight: 700; }
+  @media (max-width: 640px) { .board thead th:nth-child(2), .board td:nth-child(2) { display: none; } }
+</style>

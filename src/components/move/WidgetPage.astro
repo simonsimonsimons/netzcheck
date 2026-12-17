@@ -1,0 +1,166 @@
+---
+// Embed generator: pick an address, preview the widget, copy the code.
+// The code carries a plain backlink that stays in the host page, so it counts
+// for search engines even though the widget itself runs in an iframe.
+import Base from "../../layouts/Base.astro";
+import { LOCALES, parseLocale, t, type Locale } from "../../lib/i18n";
+import { EMBED_PATH, EMBED_SCRIPT, MOVE_TEXT, WIDGET_TEXT, movePath } from "../../lib/move-text";
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const d = t(locale);
+const w = WIDGET_TEXT[lang];
+const country = market.name[lang];
+const site = Astro.site!.origin;
+const countryLocales = LOCALES.filter((l) => l.endsWith(locale.slice(-2)));
+
+const config = {
+  lang,
+  country: market.code,
+  site,
+  embedPath: EMBED_PATH,
+  embedScript: EMBED_SCRIPT,
+  // Backlink target and text per widget language
+  links: Object.fromEntries(countryLocales.map((l) => [l, { href: site + movePath.page(l), text: WIDGET_TEXT[parseLocale(l).lang].credit }])),
+  text: { copy: w.copy, copied: w.copied },
+};
+---
+<Base locale={locale} title={w.title(country)} description={w.desc} altPath={movePath.widget}>
+  <section class="band field">
+    <div class="wrap">
+      <h1>{w.h1}</h1>
+      <p class="lede">{w.lede}</p>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap split">
+      <form id="wgen" class="panel" autocomplete="off" data-config={JSON.stringify(config)}>
+        <div>
+          <label for="wAddr">{w.addr}</label>
+          <div class="acw">
+            <input type="text" id="wAddr" placeholder={d.addrPh} role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="wList" />
+            <ul class="ac" id="wList" role="listbox" hidden></ul>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="wLang">{w.lang}</label>
+            <select id="wLang">
+              {countryLocales.map((l) => <option value={l} selected={l === locale}>{t(l).langName}</option>)}
+            </select>
+          </div>
+          <div>
+            <label for="wTheme">{w.theme}</label>
+            <select id="wTheme">
+              <option value="light">{w.light}</option>
+              <option value="dark">{w.dark}</option>
+            </select>
+          </div>
+        </div>
+        <div class="code" hidden id="wCode">
+          <label for="wScript">{w.codeScript}</label>
+          <p class="small mute">{w.codeScriptHint}</p>
+          <textarea id="wScript" readonly rows="6"></textarea>
+          <button class="btn" type="button" data-copy="wScript">{w.copy}</button>
+          <label for="wIframe" style="margin-top:18px">{w.codeIframe}</label>
+          <p class="small mute">{w.codeIframeHint}</p>
+          <textarea id="wIframe" readonly rows="5"></textarea>
+          <button class="btn quiet" type="button" data-copy="wIframe">{w.copy}</button>
+        </div>
+      </form>
+      <div>
+        <h2 class="small-h">{w.preview}</h2>
+        <div id="wPreview" class="preview">
+          <p class="mute">{w.previewEmpty}</p>
+        </div>
+        <h2 class="small-h" style="margin-top:32px">{w.rulesH}</h2>
+        <ul class="rules">{w.rules.map((r) => <li>{r}</li>)}</ul>
+        <p class="links"><a href={movePath.page(locale)}>{MOVE_TEXT[lang].nav}</a></p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  #wgen { display: grid; gap: 14px; }
+  #wgen label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  #wgen input[type="text"], #wgen select { width: 100%; min-height: 48px; border: 2px solid var(--rule); border-radius: var(--r-s); padding: 10px 12px; background: var(--white); color: var(--ink); }
+  #wgen input[type="text"]:focus, #wgen select:focus { border-color: var(--blue); outline: none; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .code { border-top: 1px solid var(--rule); padding-top: 14px; }
+  .code p { margin: 0 0 8px; }
+  textarea { width: 100%; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; border: 2px solid var(--rule); border-radius: var(--r-s); padding: 10px; background: var(--paper); color: var(--ink); resize: vertical; margin-bottom: 8px; }
+  .small-h { font-size: 20px; margin-bottom: 12px; }
+  .preview { min-height: 200px; border: 2px dashed var(--rule); border-radius: var(--r-m); padding: 20px; display: grid; place-items: center; }
+  .preview.has { border-style: solid; place-items: start; }
+  .rules { padding-left: 1.2em; color: var(--mute); }
+  .rules li { margin-bottom: 6px; }
+</style>
+
+<script>
+  import { attachAutocomplete } from "../../scripts/autocomplete";
+
+  const form = document.getElementById("wgen") as HTMLFormElement;
+  const cfg = JSON.parse(form.dataset.config!) as {
+    lang: string; country: string; site: string; embedPath: string; embedScript: string;
+    links: Record<string, { href: string; text: string }>; text: Record<string, string>;
+  };
+  const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
+  const addr = $<HTMLInputElement>("wAddr"), wLang = $<HTMLSelectElement>("wLang"), wTheme = $<HTMLSelectElement>("wTheme");
+  const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // ~11 m precision is plenty for a 100 m grid and keeps the code short.
+  const round = (v: string) => (+v).toFixed(4);
+
+  function params(): URLSearchParams | null {
+    if (!addr.dataset.lat || !addr.dataset.lon) return null;
+    return new URLSearchParams({ l: wLang.value, a: addr.value.trim(), lat: round(addr.dataset.lat), lon: round(addr.dataset.lon), t: wTheme.value });
+  }
+
+  function update() {
+    const p = params();
+    $("wCode").hidden = !p;
+    const prev = $("wPreview");
+    if (!p) return;
+    const link = cfg.links[wLang.value];
+    const href = `${link.href}?${new URLSearchParams({ a: p.get("a")!, lat: p.get("lat")!, lon: p.get("lon")! })}`;
+    const src = `${cfg.site}${cfg.embedPath}?${p}`;
+    $<HTMLTextAreaElement>("wScript").value =
+      `<div class="netzcheck-widget" data-locale="${attr(p.get("l")!)}" data-address="${attr(p.get("a")!)}" data-lat="${p.get("lat")}" data-lon="${p.get("lon")}" data-theme="${p.get("t")}">\n` +
+      `  <a href="${attr(href)}">${attr(link.text)}</a>\n</div>\n` +
+      `<script async src="${cfg.site}${cfg.embedScript}"><\/script>`;
+    $<HTMLTextAreaElement>("wIframe").value =
+      `<iframe src="${attr(src)}" title="${attr(link.text)}" width="340" height="240" style="border:0;max-width:100%" loading="lazy"></iframe>\n` +
+      `<p style="font:13px sans-serif;margin:4px 0 0"><a href="${attr(href)}">${attr(link.text)}</a></p>`;
+    // The preview loads from this site, so it also works on preview deploys.
+    prev.classList.add("has");
+    prev.innerHTML = "";
+    const f = document.createElement("iframe");
+    f.src = `${cfg.embedPath}?${p}`;
+    f.title = link.text;
+    f.width = "340"; f.height = "300";
+    f.style.cssText = "border:0;max-width:100%";
+    prev.append(f);
+    const a = document.createElement("a");
+    a.href = href; a.textContent = link.text; a.className = "small";
+    const pa = document.createElement("p"); pa.append(a); prev.append(pa);
+  }
+
+  // The embedded page reports its height, like embed.js does on other sites.
+  window.addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== "netzcheck:height") return;
+    const f = $("wPreview").querySelector("iframe");
+    if (f && e.source === f.contentWindow) f.height = String(Math.ceil(e.data.height));
+  });
+
+  attachAutocomplete(addr, $("wList") as HTMLUListElement, { lang: cfg.lang, country: cfg.country }, update);
+  [wLang, wTheme].forEach((el) => el.addEventListener("change", update));
+  form.addEventListener("submit", (e) => e.preventDefault());
+  form.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const ta = $<HTMLTextAreaElement>(b.dataset.copy!);
+      try { await navigator.clipboard.writeText(ta.value); } catch { ta.select(); document.execCommand("copy"); }
+      const old = b.textContent; b.textContent = cfg.text.copied; setTimeout(() => (b.textContent = old), 1500);
+    }),
+  );
+</script>

@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { TECH, TILE, locate, techAt, toLaea } from "../../src/lib/grid.mjs";
-import { cityStats, convert, detectSchema, TileSet } from "./build-de.mjs";
-import { buildAtlas, eachCell, parseDistricts } from "./atlas-de.mjs";
+import { cityCounts, cityStats, convert, detectSchema, estimateOperators, TileSet } from "./build-de.mjs";
+import { buildAtlas, cellReader, eachCell, parseDistricts } from "./atlas-de.mjs";
 
 // EPSG reference point (IOGP guidance note 7-2): 50°N 5°E.
 const ref = toLaea(50, 5);
@@ -62,6 +62,30 @@ for (const [name, rows] of Object.entries(cases)) {
   console.log(`ok  ${name} (${schema.kind})`);
 }
 
+// Published format: number of networks per technology, no operator names.
+{
+  const rows = ["id,gsm_out,lte,nr_sa,nr_gesamt", `${id100(c.e, c.n)},3,4,2,3`, `${id100(c.e + 100, c.n)},0,0,0,0`, `${id100(c.e + 200, c.n)},2.0,1.0,0.0,1.0`];
+  const { set, schema } = await convert(lines(rows.join("\n")));
+  assert.equal(schema.kind, "counts");
+  const v = set.at(c.e + 10, c.n + 10);
+  assert.deepEqual([0, 1, 2, 3].map((k) => techAt(v, k)), [3, 4, 3, 2], "counts: g2, g4, g5 (nr_gesamt), g5sa (nr_sa)");
+  assert.equal(set.at(c.e + 110, c.n + 10), 0, "counts: dead cell reads 0, not missing");
+  assert.deepEqual([0, 1, 2, 3].map((k) => techAt(set.at(c.e + 210, c.n + 10), k)), [2, 1, 1, 0], "counts: decimals");
+  const st = cityCounts(set, 52.52, 13.405, 4, 150);
+  assert.ok(st.g4.all > 0 && st.g4.some >= st.g4.all && st.none > 0, `counts: city stats ${JSON.stringify(st)}`);
+  console.log(`ok  network counts (${JSON.stringify(st)})`);
+  // Estimate: g2 3, g4 4, g5 3 (nr_gesamt), g5sa 2 -> Telekom & O2 5G SA, Vodafone 5G, 1&1 4G.
+  const order = { g2: ["telekom", "o2", "vodafone"], g4: ["telekom", "vodafone", "o2", "1und1"], g5: ["telekom", "o2", "vodafone", "1und1"], g5sa: ["telekom", "o2", "vodafone", "1und1"] };
+  const est = estimateOperators(set, order);
+  const ev = est.at(c.e + 10, c.n + 10);
+  assert.deepEqual([0, 1, 2, 3].map((op) => techAt(ev, op)), [TECH.g5sa, TECH.g5, TECH.g5sa, TECH.g4], "estimate");
+  // 2G 2, 4G 1, 5G 1 -> Telekom 5G, O2 2G, Vodafone none... Vodafone not in top-2 for 2G.
+  const ew = est.at(c.e + 210, c.n + 10);
+  assert.deepEqual([0, 1, 2, 3].map((op) => techAt(ew, op)), [TECH.g5, TECH.none, TECH.g2, TECH.none], "estimate sparse");
+  assert.equal(est.at(c.e + 110, c.n + 10), 0, "estimate dead cell");
+  console.log("ok  estimate per operator");
+}
+
 assert.throws(() => detectSchema(["a", "b"], [["1", "2"]]), /No grid cell column/);
 const { set } = await convert(lines(cases["long, x/y centre coordinates"].join("\n")));
 const stats = cityStats(set, 52.52, 13.405, 100);
@@ -91,27 +115,43 @@ console.log("ok  city stats", JSON.stringify(stats.telekom));
   const deg = parseDistricts({ features: [feature("11000", "Berlin", "Kreisfreie Stadt", [[13.3, 52.5], [13.5, 52.5], [13.5, 52.6], [13.3, 52.5]])] });
   assert.ok(Math.abs(deg[0].rings[0][0][0] - toLaea(52.5, 13.3).e) < 0.01, "degrees projected");
 
-  // Coverage: Telekom 4G on the left half of the city, Vodafone 5G on the top row, O2 nothing.
-  const set = new TileSet();
+  // Official counts: 4G slot (bits 3..5) and 5G slot (bits 6..8). Left half: 2 networks with 4G,
+  // top row of the right half 1 network with 5G, right half below the top row: only 2G from one network.
+  const counts = new TileSet();
   for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {
     const e = x0 + i * 100 + 50, nn = y0 + j * 100 + 50;
-    if (i < 5) set.add(e, nn, 0, TECH.g4);
-    if (j === 9) set.add(e, nn, 1, TECH.g5);
+    counts.touch(e, nn);
+    if (i < 5) counts.add(e, nn, 1, 2);
+    if (i >= 5 && j === 9) counts.add(e, nn, 2, 1);
+    if (i >= 5 && j < 9) counts.add(e, nn, 0, 1);
   }
-  const { json, csv } = buildAtlas(set, ds, { operators: ["telekom", "vodafone", "o2", "1und1"], main: ["telekom", "vodafone", "o2"], stand: "2026-06", year: 2026 });
+  const { json, csv } = buildAtlas(counts, ds, { read: cellReader("counts"), stand: "2026-06", year: 2026 });
   const city = json.districts.find((d) => d.slug === "muenchen");
   const land = json.districts.find((d) => d.slug === "landkreis-muenchen");
   assert.equal(city.km2, 1);
-  assert.equal(city.ops.telekom.g4, 50);
-  assert.equal(city.ops.vodafone.g5, 10);
-  assert.equal(city.ops.o2.no4g, 100);
-  assert.equal(city.white, 45, "no 4G from anyone: right half minus top row");
-  assert.equal(city.index, Math.round(10 * (50 + 90 + 100) / 3) / 10);
-  assert.equal(city.pairs.find((p) => p.ops.join() === "telekom,vodafone").no4g, 45);
+  assert.equal(city.white, 45, "no 4G anywhere: right half minus top row");
+  assert.equal(city.dead, 0, "every cell has some signal");
+  assert.equal(city.multi, 50);
+  assert.equal(city.single, 5, "top row right half: one 5G network");
+  assert.equal(city.g5, 5);
+  // Per cell (3 - networks with 4G) / 3, averaged: 50 cells at 1/3, 5 at 2/3, 45 at 1.
+  assert.equal(city.index, Math.round(1000 * (50 / 3 + 5 * 2 / 3 + 45) / 100) / 10);
   assert.equal(land.index, 100);
+  assert.equal(land.dead, 100);
   assert.deepEqual(json.districts.map((d) => d.rank), [1, 2]);
   assert.equal(json.districts[0].slug, "landkreis-muenchen", "most dead spots ranks first");
-  assert.match(csv.split("\n")[1], /^1;09184;Landkreis München;Bayern;1;100;100;/);
+  assert.match(csv.split("\n")[1], /^1;09184;Landkreis München;Bayern;1;100;100;100;0;0;0;0$/);
+
+  // Per-operator tiles give the same figures.
+  const ops = new TileSet();
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {
+    const e = x0 + i * 100 + 50, nn = y0 + j * 100 + 50;
+    if (i < 5) { ops.add(e, nn, 0, TECH.g4); ops.add(e, nn, 1, TECH.g4); }
+    if (i >= 5 && j === 9) ops.add(e, nn, 2, TECH.g5);
+    if (i >= 5 && j < 9) ops.add(e, nn, 0, TECH.g2);
+  }
+  const viaOps = buildAtlas(ops, ds, { read: cellReader("operators", 4), stand: "2026-06", year: 2026 }).json.districts.find((d) => d.slug === "muenchen");
+  assert.deepEqual({ ...viaOps, rank: 0 }, { ...city, rank: 0 }, "operator tiles count the same");
   console.log("ok  funkloch-atlas", JSON.stringify({ index: city.index, white: city.white }));
 }
 

@@ -6,15 +6,15 @@ import CoverageSource from "./CoverageSource.astro";
 import { atlasCsv, type Atlas } from "../lib/atlas";
 import { ATLAS_TEXT } from "../lib/atlas-text";
 import { coverageMeta } from "../lib/coverage-real";
+import { networksMeta } from "../lib/coverage-networks";
 import { parseLocale, path, sameCountry, type Locale } from "../lib/i18n";
 
 interface Props { locale: Locale; atlas: Atlas }
 const { locale, atlas } = Astro.props;
 const { lang, market } = parseLocale(locale);
 const a = ATLAS_TEXT[lang];
-const meta = coverageMeta(market.code);
+const meta = networksMeta(market.code) ?? coverageMeta(market.code);
 const rows = atlas.districts;
-const nets = market.carriers.filter((c) => atlas.main.includes(c.id));
 const totalKm2 = rows.reduce((s, r) => s + r.km2, 0);
 const nationwide = rows.reduce((s, r) => s + r.index * r.km2, 0) / totalKm2;
 const laender = [...new Set(rows.map((r) => r.land))].filter(Boolean).sort((x, y) => x.localeCompare(y, "de"));
@@ -69,8 +69,9 @@ const jsonLd = [{
               <th scope="col">{a.thDistrict}</th>
               <th scope="col" class="land">{a.thLand}</th>
               <th scope="col" class="num">{a.thIndex}</th>
-              {nets.map((c) => <th scope="col" class="num net">{a.noFourG(c.name)}</th>)}
               <th scope="col" class="num net">{a.thWhite}</th>
+              <th scope="col" class="num net">{a.thDead}</th>
+              <th scope="col" class="num net">{a.thAvg}</th>
             </tr>
           </thead>
           <tbody>
@@ -80,8 +81,9 @@ const jsonLd = [{
                 <th scope="row"><a href={path.atlasDistrict(locale, r.slug)}>{r.name}</a></th>
                 <td class="land">{r.land}</td>
                 <td class="num"><span class="bar" style={`--w:${Math.round((100 * r.index) / maxIndex)}%`}></span>{a.pct(r.index)}</td>
-                {nets.map((c) => <td class="num net">{a.pct(r.ops[c.id]?.no4g ?? 0)}</td>)}
                 <td class="num net">{a.pct(r.white)}</td>
+                <td class="num net">{a.pct(r.dead)}</td>
+                <td class="num net">{a.nets(r.avg)}</td>
               </tr>
             ))}
           </tbody>

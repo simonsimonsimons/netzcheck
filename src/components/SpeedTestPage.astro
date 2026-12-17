@@ -1,0 +1,39 @@
+---
+// Speed test page, shared by /<de-locale>/netztest/ and /<en-locale>/speed-test/.
+import Base from "../layouts/Base.astro";
+import SpeedTest from "./SpeedTest.astro";
+import { LOCALES, parseLocale, path, type Locale } from "../lib/i18n";
+import { NT_TEXT } from "../lib/netztest-text";
+
+const { locale } = Astro.props as { locale: Locale };
+const { lang, market } = parseLocale(locale);
+const T = NT_TEXT[lang];
+const country = market.name[lang];
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: lang === "de" ? "Netzcheck Netztest" : "Netzcheck speed test",
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Web",
+    inLanguage: lang,
+    areaServed: country,
+    offers: { "@type": "Offer", price: "0", priceCurrency: market.currency },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: T.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  },
+];
+---
+<Base locale={locale} title={T.title(country)} description={T.desc} altPath={path.speedtest} alternates={LOCALES.slice()} jsonLd={jsonLd}>
+  <SpeedTest locale={locale} />
+  <section class="band">
+    <div class="wrap prose">
+      <h2>{T.aboutH}</h2>
+      {T.about.map((p) => <p>{p}</p>)}
+      {T.faq.map(([q, a]) => (<><h3>{q}</h3><p>{a}</p></>))}
+    </div>
+  </section>
+</Base>

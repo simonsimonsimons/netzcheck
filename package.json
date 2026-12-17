@@ -8,12 +8,16 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "prebuild": "node scripts/coverage/build-de.mjs --auto",
     "coverage": "node scripts/coverage/build-de.mjs",
-    "coverage:test": "node scripts/coverage/selftest.mjs"
+    "coverage:test": "node scripts/coverage/selftest.mjs && node scripts/coverage/selftest-at.mjs",
+    "coverage:at": "node scripts/coverage/build-at.mjs",
+    "routes": "node scripts/routes/build-routes.mjs",
+    "routes:fetch": "node scripts/routes/build-routes.mjs --fetch-only",
+    "routes:test": "node scripts/routes/selftest.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
+    "@cloudflare/speedtest": "^1.17.0",
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "astro": "^7.5.2"

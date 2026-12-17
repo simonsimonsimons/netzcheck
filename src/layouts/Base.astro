@@ -1,6 +1,7 @@
 ---
 import { LOCALES, hreflang, parseLocale, path, sameCountry, t, type Locale } from "../lib/i18n";
 import { atlasFor } from "../lib/atlas";
+import { NT_TEXT } from "../lib/netztest-text";
 import "../styles/global.css";
 
 interface Props {
@@ -14,10 +15,13 @@ interface Props {
   alternates?: Locale[];
   /** keep the page out of search results (legal pages) */
   noindex?: boolean;
+  /** preview image for link previews (WhatsApp, social), 1200 × 630 PNG */
+  ogImage?: string;
 }
 
 const { locale, title, description, altPath, jsonLd = [], alternates = sameCountry(locale), noindex = false } = Astro.props;
 const { lang, market } = parseLocale(locale);
+const ogImage = new URL(Astro.props.ogImage ?? `/og/netzcheck-${lang}.png`, Astro.site!).href;
 const d = t(locale);
 const site = Astro.site!;
 const canonical = new URL(altPath(locale), site).href;
@@ -43,6 +47,10 @@ const hasAtlas = Boolean(atlasFor(market.code));
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={hreflang(locale).replace("-", "_")} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {jsonLd.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
   </head>
@@ -54,6 +62,7 @@ const hasAtlas = Boolean(atlasFor(market.code));
           <a href={path.home(locale)} aria-current={here === path.home(locale) ? "page" : undefined}>{d.navCheck}</a>
           <a href={path.outages(locale)} aria-current={here.startsWith(path.outages(locale)) ? "page" : undefined}>{d.navOutages}</a>
           {hasAtlas && <a href={path.atlas(locale)} aria-current={here.startsWith(path.atlas(locale)) ? "page" : undefined}>{d.navAtlas}</a>}
+          <a href={path.speedtest(locale)} aria-current={here === path.speedtest(locale) ? "page" : undefined}>{NT_TEXT[lang].nav}</a>
         </nav>
         <details class="switch">
           <summary>{market.name[lang]}, {d.langName}</summary>
