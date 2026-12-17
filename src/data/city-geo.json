@@ -1,0 +1,13 @@
+{
+  "_comment": "City centres (WGS84 lat, lon) for the city coverage pages. Key = city slug in markets.ts.",
+  "DE": {
+    "berlin": [52.5200, 13.4050],
+    "hamburg": [53.5511, 9.9937],
+    "muenchen": [48.1374, 11.5755],
+    "koeln": [50.9375, 6.9603],
+    "frankfurt": [50.1109, 8.6821],
+    "stuttgart": [48.7758, 9.1829],
+    "duesseldorf": [51.2277, 6.7735],
+    "leipzig": [51.3397, 12.3731]
+  }
+}

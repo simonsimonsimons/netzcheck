@@ -4,6 +4,9 @@ import Base from "../../../../layouts/Base.astro";
 import PlanCard from "../../../../components/PlanCard.astro";
 import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../../lib/i18n";
 import { cityScore, level } from "../../../../lib/coverage";
+import { coverageMeta } from "../../../../lib/coverage-real";
+import { COVERAGE_TEXT } from "../../../../lib/coverage-text";
+import CoverageSource from "../../../../components/CoverageSource.astro";
 
 export function getStaticPaths() {
   return LOCALES.flatMap((locale) => {
@@ -17,14 +20,20 @@ export function getStaticPaths() {
 
 const { kind, id } = Astro.props;
 const locale = Astro.params.locale as Locale;
-const { market } = parseLocale(locale);
+const { market, lang } = parseLocale(locale);
+const meta = coverageMeta(market.code);
+const ct = COVERAGE_TEXT[lang];
 const d = t(locale);
 
 const city = market.cities.find((c) => c.slug === id);
 const net = market.carriers.find((c) => c.id === id);
 const nets = city
   ? market.carriers
-      .map((c) => ({ c, s: cityScore(city.name, c.id) }))
+      .map((c) => {
+        // Real area statistics when the data build ran, otherwise the sample model.
+        const real = meta?.cities[city.slug]?.[c.id];
+        return { c, s: real?.score ?? cityScore(city.name, c.id), share: real };
+      })
       .sort((a, b) => b.s - a.s)
   : [];
 const title = kind === "coverage" ? d.coverageTitle(city!.name) : d.plansTitle(net!.name);
@@ -56,14 +65,20 @@ const jsonLd = kind === "plans"
       </div>
       {kind === "coverage" && (
         <div class="panel">
-          {nets.map(({ c, s }) => (
+          {nets.map(({ c, s, share }) => (
             <div class="cov">
               <span class="carrier"><span class="swatch" style={`background:${c.color}`}></span>{c.name}</span>
               <span class="meter" data-l={level(s)} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
               <span><b>{d.levels[level(s)]}</b> <span class="mute">{s}/100</span></span>
+              {share && <span class="share small mute">{ct.cityShare(share.g5, share.g4)}</span>}
             </div>
           ))}
-          <p class="small mute" style="margin:12px 0 0">{d.cityScoreNote} {d.sampleNote}</p>
+          {meta?.cities[city!.slug]
+            ? <>
+                <p class="small mute" style="margin:12px 0 0">{ct.cityNote(meta.cityRadius / 1000)} {ct.realNote}</p>
+                <CoverageSource meta={meta} lang={lang} />
+              </>
+            : <p class="small mute" style="margin:12px 0 0">{d.cityScoreNote} {d.sampleNote}</p>}
         </div>
       )}
     </div>
@@ -81,4 +96,5 @@ const jsonLd = kind === "plans"
 <style>
   .cov { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(110px, auto); gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
   .cov:first-child { padding-top: 0; }
+  .cov .share { grid-column: 1 / -1; margin-top: -8px; }
 </style>
