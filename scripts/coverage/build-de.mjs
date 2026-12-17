@@ -11,8 +11,10 @@
 //   public/coverage/de/<tx>-<ty>.bin     gzip, 10,000 uint16 cells per 10 km tile
 //   src/data/generated/coverage-de.json  data release, source, license and city statistics
 //
-// --auto runs only on Cloudflare Pages (CF_PAGES=1) or with COVERAGE_BUILD=1, so local
-// builds and CI stay fast. If the download fails on a production build (branch main),
+// --auto runs only with COVERAGE_BUILD=1 (set it in the Cloudflare Pages environment to
+// build real data on deploy). It no longer runs on every Pages build: on 2026-12-17 the
+// step never finished there, and Pages builds one deployment at a time, so every later
+// deploy queued behind it. Local builds and CI stay fast either way. If the download fails on a production build (branch main),
 // the build fails and the previous deployment stays live; elsewhere the site falls back
 // to sample data and says so.
 //
@@ -335,7 +337,7 @@ async function main() {
   const args = process.argv.slice(2);
   const arg = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
   const auto = args.includes("--auto");
-  if (auto && !process.env.CF_PAGES && !process.env.COVERAGE_BUILD) {
+  if (auto && !process.env.COVERAGE_BUILD) {
     console.log("coverage: skipped (set COVERAGE_BUILD=1 to build real coverage data locally)");
     return;
   }
