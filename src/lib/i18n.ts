@@ -25,6 +25,7 @@ export const SEG = {
   plans: { de: "tarife", en: "plans" },
   imprint: { de: "impressum", en: "imprint" },
   privacy: { de: "datenschutz", en: "privacy" },
+  speedtest: { de: "netztest", en: "speed-test" },
 } as const;
 
 export const path = {
@@ -36,6 +37,7 @@ export const path = {
   plans: (loc: Locale, carrier: string) => `/${loc}/${SEG.plans[parseLocale(loc).lang]}/${carrier}/`,
   imprint: (loc: Locale) => `/${loc}/${SEG.imprint[parseLocale(loc).lang]}/`,
   privacy: (loc: Locale) => `/${loc}/${SEG.privacy[parseLocale(loc).lang]}/`,
+  speedtest: (loc: Locale) => `/${loc}/${SEG.speedtest[parseLocale(loc).lang]}/`,
 };
 
 /** Locales of one language, e.g. all German ones. Legal pages exist per language. */

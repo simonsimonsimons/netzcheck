@@ -1,0 +1,133 @@
+// Texts for the speed test page. Kept apart from i18n.ts so parallel work on
+// other features doesn't collide in one big dictionary.
+import type { Lang } from "../data/markets";
+
+const de = {
+  nav: "Netztest",
+  title: (c: string) => `Netztest: Handy-Empfang und Geschwindigkeit messen in ${c} | Netzcheck`,
+  desc: "Miss Download, Upload und Ping deiner Mobilfunkverbindung direkt im Browser. Kostenlos, ohne App. Wenn du willst, verbessert deine Messung unsere Netzkarte.",
+  h1: "Netztest: Wie gut ist dein Netz gerade hier?",
+  lede: "Miss Download, Upload und Ping direkt im Browser, ohne App. Am aussagekräftigsten ist der Test im Mobilfunk, also mit ausgeschaltetem WLAN.",
+  start: "Test starten",
+  again: "Nochmal messen",
+  stop: "Abbrechen",
+  running: "Messung läuft …",
+  done: "Fertig.",
+  failed: "Die Messung ist fehlgeschlagen. Prüfe deine Verbindung und versuche es noch einmal.",
+  volume: "Der Test verbraucht je nach Geschwindigkeit bis zu etwa 60 MB Datenvolumen und dauert höchstens 45 Sekunden.",
+  down: "Download",
+  up: "Upload",
+  ping: "Ping",
+  jitter: "Jitter",
+  mbps: "Mbit/s",
+  ms: "ms",
+  wifiHint: "Du bist wahrscheinlich im WLAN. Für eine Aussage über dein Handynetz schalte WLAN aus und miss erneut.",
+  verdict: (d: number): string =>
+    d >= 50 ? "Sehr schnell: reicht für 4K-Streaming und Videocalls gleichzeitig."
+    : d >= 15 ? "Gut: HD-Streaming und Videocalls laufen flüssig."
+    : d >= 3 ? "Mäßig: Surfen und Messenger gehen, Video ruckelt eher."
+    : "Schwach: hier ist es fast ein Funkloch.",
+  shareH: "Messung beitragen",
+  shareLede: "Mit deiner Messung wird unsere Netzkarte genauer. Wir speichern nur, was hier steht, und nichts, was dich identifiziert.",
+  connection: "Verbindung",
+  connections: { cellular: "Mobilfunk", wifi: "WLAN", other: "Kabel/sonstiges" },
+  carrier: "Netz",
+  carrierOther: "anderes / weiß nicht",
+  detected: (org: string) => `Erkannt: ${org}`,
+  location: "Ort (auf 1 km gerundet)",
+  useGps: "Meinen Standort verwenden",
+  orAddress: "oder Ort eingeben",
+  addrPh: "Straße oder Ort",
+  locNone: "Ohne Ort speichern",
+  locOk: (cell: string) => `Ort gesetzt: Rasterzelle ${cell} (1 × 1 km)`,
+  locDenied: "Standort nicht verfügbar. Gib stattdessen einen Ort ein.",
+  consent: "Ich willige ein, dass dieses Messergebnis mit Netz, Verbindungsart, Zeitpunkt (auf die Stunde gerundet) und dem 1-km-Rasterfeld gespeichert und ausgewertet wird, um die Netzkarte zu verbessern. Ich kann die Einwilligung jederzeit per E-Mail widerrufen.",
+  privacyLink: "Mehr in der Datenschutzerklärung",
+  save: "Messung speichern",
+  saved: "Danke! Deine Messung ist gespeichert.",
+  saveFailed: "Speichern hat nicht geklappt. Versuch es später noch einmal.",
+  limit: "Für heute hast du schon genug Messungen beigetragen. Danke!",
+  areaH: "Messungen in deiner Gegend",
+  areaLede: "Durchschnitt der geteilten Mobilfunk-Messungen im 10-km-Gebiet um deinen Ort, letzte 12 Monate.",
+  areaNone: "Hier gibt es noch keine geteilten Messungen. Deine wäre die erste.",
+  measurements: (n: number) => `${n} ${n === 1 ? "Messung" : "Messungen"}`,
+  engine: "Gemessen mit dem Open-Source-Modul @cloudflare/speedtest (MIT-Lizenz) gegen das Cloudflare-Netz.",
+  aboutH: "So funktioniert der Netztest",
+  about: [
+    "Dein Browser lädt Testdateien vom nächstgelegenen Cloudflare-Rechenzentrum herunter und schickt Daten zurück. Daraus ergeben sich Download, Upload, Ping (Antwortzeit) und Jitter (Schwankung der Antwortzeit).",
+    "Das Ergebnis siehst nur du. Gespeichert wird es erst, wenn du unten ausdrücklich zustimmst. Dann fließt es anonym in unsere Netzkarte ein, zusammen mit den amtlichen Abdeckungsdaten.",
+    "Eine einzelne Messung ist eine Momentaufnahme. Wände, Tageszeit und Auslastung der Funkzelle verändern das Ergebnis. Viele Messungen an einem Ort zeigen, welches Netz dort wirklich trägt.",
+  ],
+  faq: [
+    ["Wie viel Datenvolumen verbraucht der Netztest?", "Je nach Geschwindigkeit bis zu etwa 60 MB. Bei langsamen Verbindungen deutlich weniger, weil der Test nur so große Dateien lädt, wie in kurzer Zeit durchgehen."],
+    ["Warum soll ich WLAN ausschalten?", "Im WLAN misst du deinen Festnetzanschluss, nicht das Handynetz. Für die Frage, welches Netz an deinem Ort trägt, zählt nur die Mobilfunkmessung."],
+    ["Was ist ein guter Wert?", "Ab etwa 15 Mbit/s Download laufen HD-Videos und Videocalls flüssig. Ein Ping unter 50 ms fühlt sich direkt an, über 100 ms merkt man Verzögerungen."],
+  ] as [string, string][],
+};
+
+type NT = typeof de;
+
+const en: NT = {
+  nav: "Speed test",
+  title: (c: string) => `Mobile speed test: measure signal and speed in ${c} | Netzcheck`,
+  desc: "Measure download, upload and ping of your mobile connection right in the browser. Free, no app. If you like, your result improves our coverage map.",
+  h1: "Speed test: how good is your network right here?",
+  lede: "Measure download, upload and ping right in the browser, no app needed. The test tells you most on mobile data, so switch Wi-Fi off.",
+  start: "Start test",
+  again: "Test again",
+  stop: "Cancel",
+  running: "Measuring …",
+  done: "Done.",
+  failed: "The test failed. Check your connection and try again.",
+  volume: "Depending on speed, the test uses up to about 60 MB of data and takes at most 45 seconds.",
+  down: "Download",
+  up: "Upload",
+  ping: "Ping",
+  jitter: "Jitter",
+  mbps: "Mbit/s",
+  ms: "ms",
+  wifiHint: "You are probably on Wi-Fi. To learn about your mobile network, switch Wi-Fi off and test again.",
+  verdict: (d: number): string =>
+    d >= 50 ? "Very fast: enough for 4K streaming and video calls at once."
+    : d >= 15 ? "Good: HD streaming and video calls run smoothly."
+    : d >= 3 ? "Fair: browsing and messaging work, video may stutter."
+    : "Weak: this is close to a dead spot.",
+  shareH: "Share your result",
+  shareLede: "Your result makes our coverage map more accurate. We store only what is shown here, nothing that identifies you.",
+  connection: "Connection",
+  connections: { cellular: "Mobile", wifi: "Wi-Fi", other: "Cable/other" },
+  carrier: "Network",
+  carrierOther: "other / not sure",
+  detected: (org: string) => `Detected: ${org}`,
+  location: "Place (rounded to 1 km)",
+  useGps: "Use my location",
+  orAddress: "or enter a place",
+  addrPh: "Street or town",
+  locNone: "Save without a place",
+  locOk: (cell: string) => `Place set: grid cell ${cell} (1 × 1 km)`,
+  locDenied: "Location not available. Enter a place instead.",
+  consent: "I consent to this result being stored and analysed together with the network, connection type, time (rounded to the hour) and the 1 km grid cell, to improve the coverage map. I can withdraw my consent at any time by email.",
+  privacyLink: "More in the privacy policy",
+  save: "Save result",
+  saved: "Thank you! Your result has been saved.",
+  saveFailed: "Saving didn't work. Please try again later.",
+  limit: "You have already shared plenty of results today. Thank you!",
+  areaH: "Results near you",
+  areaLede: "Average of shared mobile results in the 10 km area around your place, last 12 months.",
+  areaNone: "No shared results here yet. Yours would be the first.",
+  measurements: (n: number) => `${n} ${n === 1 ? "result" : "results"}`,
+  engine: "Measured with the open-source module @cloudflare/speedtest (MIT licence) against the Cloudflare network.",
+  aboutH: "How the speed test works",
+  about: [
+    "Your browser downloads test files from the nearest Cloudflare data centre and sends data back. That gives download, upload, ping (response time) and jitter (variation of the response time).",
+    "Only you see the result. It is stored only if you explicitly agree below. It then feeds anonymously into our coverage map, together with official coverage data.",
+    "A single test is a snapshot. Walls, time of day and how busy the cell is all change the result. Many tests in one place show which network really holds up there.",
+  ],
+  faq: [
+    ["How much data does the speed test use?", "Up to about 60 MB depending on speed. Much less on slow connections, because the test only loads files as large as get through in a short time."],
+    ["Why switch off Wi-Fi?", "On Wi-Fi you measure your home broadband, not the mobile network. To know which network works at your place, only the mobile test counts."],
+    ["What is a good result?", "From about 15 Mbit/s download, HD video and video calls run smoothly. A ping under 50 ms feels instant; above 100 ms you notice lag."],
+  ],
+};
+
+export const NT_TEXT: Record<Lang, NT> = { de, en };

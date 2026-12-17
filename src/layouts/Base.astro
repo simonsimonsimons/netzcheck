@@ -1,5 +1,6 @@
 ---
 import { LOCALES, hreflang, parseLocale, path, sameCountry, t, type Locale } from "../lib/i18n";
+import { NT_TEXT } from "../lib/netztest-text";
 import "../styles/global.css";
 
 interface Props {
@@ -58,6 +59,7 @@ const here = Astro.url.pathname;
         <nav>
           <a href={path.home(locale)} aria-current={here === path.home(locale) ? "page" : undefined}>{d.navCheck}</a>
           <a href={path.outages(locale)} aria-current={here.startsWith(path.outages(locale)) ? "page" : undefined}>{d.navOutages}</a>
+          <a href={path.speedtest(locale)} aria-current={here === path.speedtest(locale) ? "page" : undefined}>{NT_TEXT[lang].nav}</a>
         </nav>
         <details class="switch">
           <summary>{market.name[lang]}, {d.langName}</summary>

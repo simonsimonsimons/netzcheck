@@ -68,6 +68,23 @@ Schlägt der Download auf dem Produktions-Build (`main`) fehl, bricht der Build 
 
 Österreich und die Schweiz nutzen weiterhin Beispieldaten.
 
+## Netztest (eigene Messdaten)
+
+`/de-de/netztest/` bzw. `/en-de/speed-test/` misst Download, Upload, Ping und Jitter im Browser mit [`@cloudflare/speedtest`](https://github.com/cloudflare/speedtest) (MIT-Lizenz, frei auch kommerziell nutzbar; Lizenzhinweis bleibt im Bundle). Die Übermittlung der Ergebnisse an Cloudflares eigene Statistik ist abgeschaltet (`logAimApiUrl: null`). Der Messplan ist sparsam: höchstens ca. 37 MB Download und 20 MB Upload, Abbruch nach 45 s.
+
+Gespeichert wird nur nach Einwilligung (Kästchen + „Messung speichern“): Werte, Netz, Verbindungsart, Land, Stunde, ASN und höchstens das 1-km-Rasterfeld (EPSG:3035, z. B. `1kmN3273E4552`), das der Browser selbst berechnet. Keine IP-Adresse; gegen Spam ein Tages-Hash aus IP + Datum + `RL_SALT`, nach 24 h gelöscht, max. 20 Messungen pro Anschluss und Tag. Messungen älter als 24 Monate werden gelöscht. Details stehen in der Datenschutzerklärung (Abschnitt 11).
+
+| Teil | Ort |
+| --- | --- |
+| Seite und Messung | `src/components/SpeedTest.astro`, `SpeedTestPage.astro`, Texte in `src/lib/netztest-text.ts` |
+| Gemeinsame Logik (Raster, Prüfung, ASN → Netz) | `src/lib/netztest.ts` |
+| API (Cloudflare Pages Functions) | `functions/api/netztest/index.ts` (POST speichern, GET `?tiles=455-327,…` Durchschnitt je Netz), `functions/api/netztest/kontext.ts` (Netz der Verbindung vorschlagen) |
+| Datenbank | Cloudflare D1, Binding `DB`, Schema `migrations/0001_netztest.sql`. Produktion `netzcheck-netztest`, Vorschau `netzcheck-netztest-preview`, beide mit Datenstandort EU |
+
+Lokal testen: `npm run build`, Schema mit `npx wrangler d1 execute` (Option `--local`) in eine lokale Datenbank einspielen und `npx wrangler pages dev dist --d1 DB=<name>` starten.
+
+Die Kachel-IDs (`tile`) entsprechen den Abdeckungskacheln in `public/coverage/de/`. Damit lassen sich die Messungen später direkt in die Abdeckungsbewertung einrechnen (z. B. gemessener Durchschnitt je Netz und Kachel als Korrektur der amtlichen Werte, sobald genug Messungen vorliegen).
+
 ## Funklöcher auf Strecken (Pendler, Bahn, Autobahn)
 
 Seiten wie `/de-de/funkloecher/ice-hamburg-berlin/` (englisch `/en-de/dead-zones/…`) zeigen je Netz, wie viel der Strecke 4G/5G hat, ein Empfangsband entlang der Strecke, die längsten Funklöcher (ab 500 m ohne 4G/5G) und Tarife im besten Netz. Übersicht: `/de-de/funkloecher/`.
