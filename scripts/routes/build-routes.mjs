@@ -3,7 +3,7 @@
 // dead-zone route pages such as /de-de/funkloecher/ice-hamburg-berlin/.
 //
 //   node scripts/routes/build-routes.mjs              compute stats from the coverage tiles
-//   node scripts/routes/build-routes.mjs --auto       as used by `npm run build`: skips quietly without tiles
+//   node scripts/routes/build-routes.mjs --auto       skips quietly without tiles (no longer part of npm run build; the coverage-data workflow runs this script)
 //   node scripts/routes/build-routes.mjs --fetch-only fetch route courses into scripts/routes/geometry-de.json
 //   node scripts/routes/build-routes.mjs --no-fetch   never go online, use stored courses or straight lines
 //

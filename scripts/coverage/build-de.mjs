@@ -7,7 +7,10 @@
 //   node scripts/coverage/build-de.mjs --inspect       print the CSV header and sample rows
 //   node scripts/coverage/build-de.mjs --auto          as used by `npm run build`, see below
 //
-// Output (not committed, rebuilt on deploy):
+// Run by the GitHub Action "Abdeckungsdaten aktualisieren" (.github/workflows/coverage-data.yml),
+// which commits the output in a pull request. Cloudflare Pages only serves the committed files.
+//
+// Output:
 //   public/coverage/de/<tx>-<ty>.bin     gzip, 10,000 uint16 cells per 10 km tile
 //   src/data/generated/coverage-de.json  data release, source, license and city statistics
 //
@@ -224,8 +227,9 @@ export async function convert(lines, override = {}) {
   const set = new TileSet();
   let header, split, schema;
   const buffer = [];
+  const t0 = Date.now();
   const take = (r) => {
-    set.rows++;
+    if (++set.rows % 2_000_000 === 0) console.log(`coverage: ${(set.rows / 1e6).toFixed(0)} M rows, ${set.tiles.size} tiles, ${Math.round((Date.now() - t0) / 1000)} s`);
     const pos = cellOf(schema, r);
     if (!pos) return;
     let any = false;
@@ -287,9 +291,22 @@ async function download(url, dir) {
   const file = join(dir, basename(new URL(url).pathname));
   if (existsSync(file)) { console.log(`coverage: using cached ${file}`); return file; }
   console.log(`coverage: downloading ${url}`);
-  const res = await fetch(url, { headers: { "user-agent": "netzcheck-coverage-build" } });
+  // Abort when no bytes arrive for a minute, so a stalled server fails the job instead of hanging it.
+  const ctrl = new AbortController();
+  let stall = setTimeout(() => ctrl.abort(), 60_000);
+  const res = await fetch(url, { headers: { "user-agent": "netzcheck-coverage-build" }, signal: ctrl.signal });
   if (!res.ok || !res.body) throw new Error(`Download failed: HTTP ${res.status}`);
-  await pipeline(Readable.fromWeb(res.body), createWriteStream(`${file}.part`));
+  let bytes = 0, logged = 0;
+  const body = Readable.fromWeb(res.body);
+  body.on("data", (chunk) => {
+    bytes += chunk.length;
+    clearTimeout(stall);
+    stall = setTimeout(() => ctrl.abort(), 60_000);
+    if (bytes - logged > 20e6) { logged = bytes; console.log(`coverage: ${Math.round(bytes / 1e6)} MB`); }
+  });
+  try { await pipeline(body, createWriteStream(`${file}.part`)); }
+  finally { clearTimeout(stall); }
+  console.log(`coverage: downloaded ${Math.round(bytes / 1e6)} MB`);
   const { renameSync } = await import("node:fs");
   renameSync(`${file}.part`, file);
   return file;
