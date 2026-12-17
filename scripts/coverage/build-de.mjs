@@ -260,16 +260,16 @@ export async function convert(lines, override = {}) {
 }
 
 /** Area statistics for a circle around a city centre. */
-export function cityStats(set, lat, lon, radius = CITY_RADIUS_M) {
+export function cityStats(set, lat, lon, radius = CITY_RADIUS_M, operators = OPERATORS) {
   const c = toLaea(lat, lon);
-  const out = OPERATORS.map(() => ({ sum: 0, g5: 0, g4: 0, any: 0 }));
+  const out = operators.map(() => ({ sum: 0, g5: 0, g4: 0, any: 0 }));
   let cells = 0;
   for (let n = c.n - radius; n <= c.n + radius; n += CELL) {
     for (let e = c.e - radius; e <= c.e + radius; e += CELL) {
       if ((e - c.e) ** 2 + (n - c.n) ** 2 > radius ** 2) continue;
       const v = set.at(e, n) ?? 0;
       cells++;
-      OPERATORS.forEach((_, op) => {
+      operators.forEach((_, op) => {
         const t = techAt(v, op);
         out[op].sum += techScore(t);
         if (t >= TECH.g5) out[op].g5++;
@@ -279,14 +279,14 @@ export function cityStats(set, lat, lon, radius = CITY_RADIUS_M) {
     }
   }
   const pct = (x) => Math.round((100 * x) / cells);
-  return Object.fromEntries(OPERATORS.map((id, op) => [id, {
+  return Object.fromEntries(operators.map((id, op) => [id, {
     score: Math.round(out[op].sum / cells), g5: pct(out[op].g5), g4: pct(out[op].g4), any: pct(out[op].any),
   }]));
 }
 
 // ---------- I/O ----------
 
-async function download(url, dir) {
+export async function download(url, dir) {
   mkdirSync(dir, { recursive: true });
   const file = join(dir, basename(new URL(url).pathname));
   if (existsSync(file)) { console.log(`coverage: using cached ${file}`); return file; }
@@ -313,7 +313,7 @@ async function download(url, dir) {
 }
 
 /** Line stream of the (first) CSV in a ZIP, or of a plain CSV. */
-function csvLines(file) {
+export function csvLines(file) {
   let input;
   if (/\.zip$/i.test(file)) {
     // unzip where installed, else Python's zipfile (both exist on Cloudflare's and GitHub's build images).

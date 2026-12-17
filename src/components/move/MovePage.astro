@@ -74,7 +74,7 @@ const jsonLd = [
           <button class="btn" type="submit">{m.go}</button>
         </form>
         {meta
-          ? <><p class="sample" style="margin-top:14px">{ct.realNote}</p><CoverageSource meta={meta} lang={lang} /></>
+          ? <><p class="sample" style="margin-top:14px">{meta.note?.[lang] ?? ct.realNote}</p><CoverageSource meta={meta} lang={lang} /></>
           : <p class="sample" style="margin-top:14px">{ct.sampleCoverage}</p>}
       </div>
       <div class="panel result" id="moveResult" aria-live="polite">
