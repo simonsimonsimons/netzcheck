@@ -3,12 +3,12 @@
 
 export const OPERATOR = {
   /** full name of the responsible person (or company name incl. legal form) */
-  name: "TODO: Vor- und Nachname",
-  street: "TODO: Straße und Hausnummer",
-  postcode: "TODO: PLZ",
-  city: "TODO: Ort",
+  name: "Simon Halbgewachs",
+  street: "Sylvanerweg 6",
+  postcode: "70329",
+  city: "Stuttgart",
   country: { de: "Deutschland", en: "Germany" },
-  email: "TODO: E-Mail-Adresse",
+  email: "info@funkloch-check.de",
   /** optional; leave empty to hide */
   phone: "",
   /** VAT ID, only if one exists; leave empty to hide */

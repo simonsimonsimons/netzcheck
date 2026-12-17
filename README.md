@@ -96,14 +96,33 @@ Jede Seite hat Canonical, hreflang-Alternativen (inkl. `x-default`), Open Graph 
 
 Neues Land: Markt in `markets.ts` ergänzen und Locales in `i18n.ts` eintragen. Neue Sprache: Wörterbuch in `i18n.ts` ergänzen.
 
+## Störungsmeldungen und Benachrichtigungen
+
+Läuft als Cloudflare Pages Functions (`functions/`) mit der D1-Datenbank `funkloch-check` (Binding `NOTIFY_DB`, Preview nutzt `funkloch-check-preview`). Logik in `src/server/`, Texte in `src/lib/notify-text.ts` und `src/server/messages.ts`, Schema in `migrations/notify/`.
+
+| Teil | Wo |
+| --- | --- |
+| „Hier hab ich auch kein Netz“ | Störungsseite → `POST /api/report`. Eine Meldung pro Person, Ort und Stunde (gesalzener, täglich wechselnder IP-Hash). Ab `OUTAGE_THRESHOLD` Meldungen in der letzten Stunde (`src/data/outages.ts`) gilt eine Störung. |
+| Live-Zahlen | `functions/[locale]/[section]/[carrier]/[city].ts` schreibt Status, Zähler und Verlauf der letzten 24 Stunden per HTMLRewriter in die statische Störungsseite (Cache 60 s). Ohne Datenbank bleibt die Seite wie gebaut. |
+| Störungs-Abo | `Notify.astro` auf jeder Störungsseite, Netz + Stadt oder ganzes Land. Ab der dritten Benachrichtigung nennt die Nachricht den günstigsten Tarif in einem anderen Netz. |
+| Vertragsende-Erinnerung | `Notify.astro` auf der Startseite. Erinnert 42 und 14 Tage vor Ende der Mindestlaufzeit, mit dem passenden Tarif im besten Netz aus dem Standort-Check (Adressen werden nicht gespeichert). |
+| Kanäle | Web-Push ohne Fremddienst (VAPID + Verschlüsselung in `src/server/webpush.ts`, Service Worker `public/sw.js`) und E-Mail mit Double-Opt-in über Cloudflare Email Service. Abmeldelink und `List-Unsubscribe` in jeder Mail. |
+| Zeitplan | `.github/workflows/notify-cron.yml` ruft alle 3 Stunden `POST /api/cron` auf: Erinnerungen, liegengebliebene Störungs-Benachrichtigungen, Löschen alter Daten (unbestätigt 48 h, Meldungen 30 Tage). |
+
+**Variablen im Pages-Projekt:** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `IP_SALT`, `CRON_SECRET` (gleicher Wert als GitHub-Secret `CRON_SECRET`). Für E-Mail zusätzlich `EMAIL_ACCOUNT_ID`, `EMAIL_API_TOKEN` (Cloudflare-API-Token mit „Email Sending: Edit“) und `MAIL_FROM` (z. B. `Netzcheck <hinweis@funkloch-check.de>`). Ohne diese drei bietet die Seite nur Push an. E-Mail an beliebige Empfänger braucht bei Cloudflare den Workers-Paid-Plan und eine eingerichtete Absender-Domain (Email Service → Onboard Domain).
+
+**Bindings per API ändern:** Ein PATCH auf `deployment_configs.*.d1_databases` ersetzt die ganze Liste. Immer alle Bindings mitschicken (`DB` gehört zum Netztest, `NOTIFY_DB` zu den Benachrichtigungen). Keine `wrangler.toml` einchecken, sie würde die Dashboard-Bindings ersetzen.
+
+**Lokal testen:** temporäre `wrangler.toml` (nicht einchecken) mit `pages_build_output_dir = "dist"` und einem `[[d1_databases]]`-Eintrag (`binding = "NOTIFY_DB"`, `database_id = "local"`, `migrations_dir = "migrations/notify"`), Variablen in `.dev.vars`, dann `npx wrangler d1 migrations apply funkloch-check --local`, `npm run build` und `npx wrangler pages dev dist`.
+
 ## Tarife aktualisieren
 
-Deutschland: in `src/data/tariffs/de.ts` Preis, GB oder Laufzeit ändern, `source` auf die geprüfte Seite setzen und `TARIFFS_DE_CHECKED` auf das Prüfdatum. Das Datum steht als „Preise geprüft am …“ unter jeder Tarifliste. Aktionspreise: `price` ist der Startpreis, `priceAfter` der Preis danach. Prepaid mit 4-Wochen-Abrechnung bekommt `billing: "4weeks"`, Sortierung und Budget rechnen dann mit 13/12 des Preises. Partnerlinks kommen in `affiliateUrl`, die SubID hängt `offerUrl()` an. Mindestens alle 4 Wochen prüfen, Aktionen enden oft zum Monatswechsel.
+Deutschland: in `src/data/tariffs/de.ts` Preis, GB oder Laufzeit ändern, `source` auf die geprüfte Seite setzen und `TARIFFS_DE_CHECKED` auf das Prüfdatum. Das Datum steht als „Preise geprüft am …“ unter jeder Tarifliste. Aktionspreise: `price` ist der Startpreis, `priceAfter` der Preis danach. Prepaid mit 4-Wochen-Abrechnung bekommt `billing: "4weeks"`, Sortierung und Budget rechnen dann mit 13/12 des Preises. „Zum Angebot“ führt auf `url` (Tarifseite des Anbieters). Partnerlinks kommen in `affiliateUrl`, haben Vorrang und bekommen über `offerUrl()` die SubID. Mindestens alle 4 Wochen prüfen, Aktionen enden oft zum Monatswechsel.
 
 ## Nächste Schritte
 
 1. **Abdeckungsdaten AT/CH:** Deutschland nutzt amtliche Daten (siehe oben). Für Österreich Betreiber-Open-Data und RTR-Netztest (CC BY 4.0), für die Schweiz BAKOM prüfen.
 2. **Echte Tarife und Affiliate:** Erlösmodell ist Affiliate-Provision. Bei Partnerprogrammen anmelden (z. B. über AWIN oder financeAds, die viele Mobilfunkmarken führen, oder direkt bei Marken wie fraenk/congstar) und die Deeplinks in `affiliateUrl` je Tarif eintragen. `offerUrl()` hängt eine SubID an (Seite, Netz, Stadt, Position), damit sichtbar wird, welche Störungsseiten Umsatz bringen. Bis ein Link freigegeben ist, führt der Button zur Websuche nach dem Tarif. Links tragen `rel="sponsored"`, und neben jeder Tarifliste steht der Anzeigenhinweis (Kennzeichnungspflicht).
-3. **Echte Störungen:** Nutzermeldungen speichern (anonym, rate-limitiert) plus Statusseiten der Netze. Seiten alle paar Minuten neu bauen oder auf On-Demand-Rendering mit Cache umstellen.
+3. **Echte Störungen:** Nutzermeldungen und Live-Zahlen auf den Störungsseiten laufen (siehe oben). Offen: Störungsübersicht und Startseiten-Links zeigen noch Beispielstatus, Statusseiten der Netze als zweite Quelle.
 4. **Search Console:** Domain in der Google Search Console bestätigen und `sitemap-index.xml` einreichen.
 5. **Datenschutz:** Schriften und Geocoder für den Live-Betrieb selbst hosten bzw. vertraglich absichern (DSGVO), Impressum und Datenschutzerklärung ergänzen.

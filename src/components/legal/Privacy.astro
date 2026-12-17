@@ -2,6 +2,7 @@
 import type { Lang } from "../../data/markets";
 import { OPERATOR as o } from "../../data/operator";
 import F from "./Field.astro";
+import PrivacyNotify from "./PrivacyNotify.astro";
 const { lang } = Astro.props as { lang: Lang };
 const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "de-DE" : "en-GB", { dateStyle: "long" });
 ---
@@ -13,6 +14,7 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
       <li>Deine Adressen werden in deinem Browser ausgewertet und nicht an uns übertragen. Für die Adressvorschläge geht dein Suchtext an den Dienst Photon (OpenStreetMap).</li>
       <li>Die Website läuft bei Cloudflare. Dabei fallen technisch notwendige Verbindungsdaten an.</li>
       <li>Tarif-Links sind Affiliate-Links. Sie enthalten keine Angaben über dich.</li>
+      <li>Störungsmeldungen und Benachrichtigungen speichern wir nur, wenn du sie selbst abschickst oder bestellst (Abschnitt 7).</li>
     </ul>
 
     <h2>1. Verantwortlicher</h2>
@@ -41,8 +43,7 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
     <h2>6. Schriften</h2>
     <p>Die Schriften liegen auf unserem eigenen Server. Beim Laden der Seite wird keine Verbindung zu Google Fonts oder anderen Schriftanbietern aufgebaut.</p>
 
-    <h2>7. Störung melden</h2>
-    <p>Die Schaltfläche „Problem melden“ überträgt derzeit keine Daten. Bevor wir Meldungen speichern, ergänzen wir diese Erklärung.</p>
+    <PrivacyNotify lang="de" />
 
     <h2>8. Kontakt per E-Mail</h2>
     <p>Schreibst du uns, verarbeiten wir deine Adresse und Nachricht, um zu antworten (Art. 6 Abs. 1 lit. b oder f DSGVO), und löschen sie, wenn die Anfrage erledigt ist und keine Aufbewahrungspflicht besteht.</p>
@@ -67,6 +68,7 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
       <li>Your addresses are evaluated in your browser and not sent to us. For address suggestions, your search text goes to the Photon service (OpenStreetMap).</li>
       <li>The website runs on Cloudflare, which processes technically necessary connection data.</li>
       <li>Plan links are affiliate links. They contain nothing about you.</li>
+      <li>We only store outage reports and notification sign-ups that you send yourself (section 7).</li>
     </ul>
 
     <h2>1. Controller</h2>
@@ -95,8 +97,7 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
     <h2>6. Fonts</h2>
     <p>Fonts are hosted on our own server. Loading the page makes no connection to Google Fonts or other font providers.</p>
 
-    <h2>7. Reporting an outage</h2>
-    <p>The “Report a problem” button currently transmits no data. We will update this policy before we store reports.</p>
+    <PrivacyNotify lang="en" />
 
     <h2>8. Contact by email</h2>
     <p>If you write to us, we process your address and message to reply (Art. 6(1)(b) or (f) GDPR) and delete them once your request is settled and no retention duty applies.</p>
