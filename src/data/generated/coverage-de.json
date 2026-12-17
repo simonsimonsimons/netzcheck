@@ -1,0 +1,236 @@
+{
+ "stand": "2026-06",
+ "source": {
+  "de": "Bundesnetzagentur, Gigabit-Grundbuch, Mobilfunk-Monitoring",
+  "en": "Bundesnetzagentur (Federal Network Agency), Gigabit-Grundbuch, mobile coverage monitoring"
+ },
+ "sourceUrl": "https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/start.html",
+ "license": "Datenlizenz Deutschland – Namensnennung – Version 2.0",
+ "licenseUrl": "https://www.govdata.de/dl-de/by-2-0",
+ "operators": [
+  "telekom",
+  "vodafone",
+  "o2",
+  "1und1"
+ ],
+ "estimated": true,
+ "note": {
+  "de": "Wie viele Netze an einem Ort 2G, 4G oder 5G haben, stammt aus amtlichen Daten der Bundesnetzagentur. Welches Netz das jeweils ist, schätzen wir nach der bundesweiten Abdeckung der Betreiber. Gerechnet wird für draußen.",
+  "en": "How many networks offer 2G, 4G or 5G at a place comes from official Bundesnetzagentur data. Which network that is, we estimate from each operator's nationwide coverage. Calculated for outdoors."
+ },
+ "crs": "EPSG:25832",
+ "tile": 10000,
+ "cell": 100,
+ "tiles": 3870,
+ "cityRadius": 3000,
+ "cities": {
+  "berlin": {
+   "telekom": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "vodafone": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "o2": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "1und1": {
+    "score": 72,
+    "g5": 75,
+    "g4": 82,
+    "any": 82
+   }
+  },
+  "hamburg": {
+   "telekom": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "vodafone": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "o2": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "1und1": {
+    "score": 53,
+    "g5": 53,
+    "g4": 61,
+    "any": 61
+   }
+  },
+  "muenchen": {
+   "telekom": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "vodafone": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "o2": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "1und1": {
+    "score": 84,
+    "g5": 87,
+    "g4": 95,
+    "any": 95
+   }
+  },
+  "koeln": {
+   "telekom": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "vodafone": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "o2": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "1und1": {
+    "score": 88,
+    "g5": 97,
+    "g4": 98,
+    "any": 98
+   }
+  },
+  "frankfurt": {
+   "telekom": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "vodafone": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "o2": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "1und1": {
+    "score": 74,
+    "g5": 77,
+    "g4": 84,
+    "any": 84
+   }
+  },
+  "stuttgart": {
+   "telekom": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "vodafone": {
+    "score": 94,
+    "g5": 96,
+    "g4": 100,
+    "any": 100
+   },
+   "o2": {
+    "score": 95,
+    "g5": 99,
+    "g4": 100,
+    "any": 100
+   },
+   "1und1": {
+    "score": 50,
+    "g5": 44,
+    "g4": 59,
+    "any": 59
+   }
+  },
+  "duesseldorf": {
+   "telekom": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "vodafone": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "o2": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "1und1": {
+    "score": 87,
+    "g5": 95,
+    "g4": 97,
+    "any": 97
+   }
+  },
+  "leipzig": {
+   "telekom": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "vodafone": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "o2": {
+    "score": 95,
+    "g5": 100,
+    "g4": 100,
+    "any": 100
+   },
+   "1und1": {
+    "score": 83,
+    "g5": 87,
+    "g4": 93,
+    "any": 93
+   }
+  }
+ }
+}
