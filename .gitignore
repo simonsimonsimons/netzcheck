@@ -9,5 +9,6 @@ dist/
 public/coverage/
 src/data/generated/
 
-# Local Cloudflare Pages dev state (wrangler pages dev)
+# Local Cloudflare dev (wrangler pages dev)
+.dev.vars
 .wrangler/

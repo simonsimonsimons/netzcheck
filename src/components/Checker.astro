@@ -227,6 +227,8 @@ const config = {
       totals: cfg.carriers.map((c) => nets.find((n) => n.id === c.id)!.total),
       places: places.map((p) => ({ label: p.label, addr: p.addr, s: p.s! })),
     });
+    // Lets the contract-end reminder (Notify.astro) include the best network, without the addresses.
+    document.dispatchEvent(new CustomEvent("netzcheck:best", { detail: { carrier: best.id, gb: minGb, budget: maxPrice } }));
 
     resultEl.innerHTML = nets.map((n) => {
       const isBest = n === best;

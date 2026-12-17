@@ -6,5 +6,5 @@ export default defineConfig({
   site: process.env.SITE_URL ?? "https://funkloch-check.de",
   trailingSlash: "always",
   // Legal pages are noindex, so they stay out of the sitemap too.
-  integrations: [sitemap({ filter: (page) => !/\/(impressum|datenschutz|imprint|privacy|r)\/$/.test(page) })],
+  integrations: [sitemap({ filter: (page) => !/\/(impressum|datenschutz|imprint|privacy|benachrichtigungen|notifications|r)\/$/.test(page) })],
 });
