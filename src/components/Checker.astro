@@ -215,6 +215,8 @@ const config = {
       })
       .sort((a, b) => b.total - a.total);
     const best = nets[0];
+    // Lets the contract-end reminder (Notify.astro) include the best network, without the addresses.
+    document.dispatchEvent(new CustomEvent("netzcheck:best", { detail: { carrier: best.id, gb: minGb, budget: maxPrice } }));
 
     resultEl.innerHTML = nets.map((n) => {
       const isBest = n === best;

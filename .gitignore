@@ -8,3 +8,7 @@ dist/
 .cache/
 public/coverage/
 src/data/generated/
+
+# Local Cloudflare dev (wrangler pages dev)
+.dev.vars
+.wrangler/

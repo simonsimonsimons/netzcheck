@@ -1,0 +1,9 @@
+---
+import NotifyStatus from "../../../components/NotifyStatus.astro";
+import { sameLang, type Locale } from "../../../lib/i18n";
+
+export function getStaticPaths() {
+  return sameLang("en").map((locale) => ({ params: { locale } }));
+}
+---
+<NotifyStatus locale={Astro.params.locale as Locale} />
