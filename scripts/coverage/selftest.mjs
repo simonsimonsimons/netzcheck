@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { TECH, TILE, locate, techAt, toLaea } from "../../src/lib/grid.mjs";
-import { cityStats, convert, detectSchema } from "./build-de.mjs";
+import { cityCounts, cityStats, convert, detectSchema, estimateOperators } from "./build-de.mjs";
 
 // EPSG reference point (IOGP guidance note 7-2): 50°N 5°E.
 const ref = toLaea(50, 5);
@@ -59,6 +59,30 @@ for (const [name, rows] of Object.entries(cases)) {
   const back = new DataView(gunzipSync(gzipSync(buf)).buffer);
   assert.equal(back.getUint16(i * 2, true), v, `${name}: tile round trip`);
   console.log(`ok  ${name} (${schema.kind})`);
+}
+
+// Published format: number of networks per technology, no operator names.
+{
+  const rows = ["id,gsm_out,lte,nr_sa,nr_gesamt", `${id100(c.e, c.n)},3,4,2,3`, `${id100(c.e + 100, c.n)},0,0,0,0`, `${id100(c.e + 200, c.n)},2.0,1.0,0.0,1.0`];
+  const { set, schema } = await convert(lines(rows.join("\n")));
+  assert.equal(schema.kind, "counts");
+  const v = set.at(c.e + 10, c.n + 10);
+  assert.deepEqual([0, 1, 2, 3].map((k) => techAt(v, k)), [3, 4, 3, 2], "counts: g2, g4, g5 (nr_gesamt), g5sa (nr_sa)");
+  assert.equal(set.at(c.e + 110, c.n + 10), 0, "counts: dead cell reads 0, not missing");
+  assert.deepEqual([0, 1, 2, 3].map((k) => techAt(set.at(c.e + 210, c.n + 10), k)), [2, 1, 1, 0], "counts: decimals");
+  const st = cityCounts(set, 52.52, 13.405, 4, 150);
+  assert.ok(st.g4.all > 0 && st.g4.some >= st.g4.all && st.none > 0, `counts: city stats ${JSON.stringify(st)}`);
+  console.log(`ok  network counts (${JSON.stringify(st)})`);
+  // Estimate: g2 3, g4 4, g5 3 (nr_gesamt), g5sa 2 -> Telekom & O2 5G SA, Vodafone 5G, 1&1 4G.
+  const order = { g2: ["telekom", "o2", "vodafone"], g4: ["telekom", "vodafone", "o2", "1und1"], g5: ["telekom", "o2", "vodafone", "1und1"], g5sa: ["telekom", "o2", "vodafone", "1und1"] };
+  const est = estimateOperators(set, order);
+  const ev = est.at(c.e + 10, c.n + 10);
+  assert.deepEqual([0, 1, 2, 3].map((op) => techAt(ev, op)), [TECH.g5sa, TECH.g5, TECH.g5sa, TECH.g4], "estimate");
+  // 2G 2, 4G 1, 5G 1 -> Telekom 5G, O2 2G, Vodafone none... Vodafone not in top-2 for 2G.
+  const ew = est.at(c.e + 210, c.n + 10);
+  assert.deepEqual([0, 1, 2, 3].map((op) => techAt(ew, op)), [TECH.g5, TECH.none, TECH.g2, TECH.none], "estimate sparse");
+  assert.equal(est.at(c.e + 110, c.n + 10), 0, "estimate dead cell");
+  console.log("ok  estimate per operator");
 }
 
 assert.throws(() => detectSchema(["a", "b"], [["1", "2"]]), /No grid cell column/);

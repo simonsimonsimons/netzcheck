@@ -23,7 +23,7 @@ const config = {
   carriers: market.carriers,
   plans: market.plans,
   plansUrl: Object.fromEntries(market.carriers.map((c) => [c.id, path.plans(locale, c.id)])),
-  coverage: meta ? { operators: meta.operators } : null,
+  coverage: meta ? { operators: meta.operators, estimated: !!meta.estimated } : null,
   max: MAX_PLACES,
   // Labels of the old fixed fields, to carry over what visitors saved before places became editable.
   legacy: [d.home, d.work, d.office],
@@ -31,7 +31,7 @@ const config = {
     overall: d.overall, bestNet: d.bestNet, weakAt: d.weakAt, noWeak: d.noWeak,
     levels: d.levels, perMonth: d.perMonth, per4Weeks: d.per4Weeks, then: d.then, unlimited: d.unlimited, noPlan: d.noPlan,
     overBudget: d.overBudget, months: d.months, monthly: d.monthlyCancel,
-    tech: ct.tech, pick: ct.pick, outside: ct.outside,
+    tech: ct.tech, pick: ct.pick, outside: ct.outside, estimated: ct.estimated,
     namePh: k.namePh, addrPh: d.addrPh, defaults: k.defaults, toPlan: k.toPlan,
   },
 };
@@ -174,7 +174,7 @@ const config = {
   const form = document.getElementById("checker") as HTMLFormElement;
   const cfg = JSON.parse(form.dataset.config!) as {
     lang: "de" | "en"; country: string; currency: string; carriers: Carrier[]; plans: Plan[];
-    plansUrl: Record<string, string>; coverage: Pick<CoverageMeta, "operators"> | null;
+    plansUrl: Record<string, string>; coverage: Pick<CoverageMeta, "operators" | "estimated"> | null;
     max: number; legacy: string[]; text: Record<string, any>;
   };
   const T = cfg.text;
@@ -377,7 +377,7 @@ const config = {
           <span class="carrier"><span class="swatch" style="background:${esc(n.color)}"></span>${esc(n.name)}</span>
           <span class="score">${n.total}<small>${esc(T.overall)}</small></span>
         </div>
-        <div class="spots">${places.map((p, i) => `<div class="spot">${meter(n.s[i])}<b>${esc(p.label)}: ${esc(n.tech[i] === undefined ? T.levels[level(n.s[i])] : T.tech[n.tech[i]!])}</b><span title="${esc(p.addr)}">${esc(p.addr)}</span></div>`).join("")}</div>
+        <div class="spots">${places.map((p, i) => `<div class="spot">${meter(n.s[i])}<b>${esc(p.label)}: ${esc(n.tech[i] === undefined ? T.levels[level(n.s[i])] : T.tech[n.tech[i]!] + (cfg.coverage?.estimated ? ` (${T.estimated})` : ""))}</b><span title="${esc(p.addr)}">${esc(p.addr)}</span></div>`).join("")}</div>
         ${dealHtml(n, n.plans, maxPrice, r + 1)}
       </div>`;
     }).join("") + (missing.length ? `<div class="net"><div class="spots">${missingHtml}</div></div>` : "");

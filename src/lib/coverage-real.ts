@@ -10,6 +10,8 @@ export interface CoverageMeta {
   license: string;
   licenseUrl: string;
   operators: string[];
+  /** True when the per-operator split is estimated from official network counts (scripts/coverage). */
+  estimated?: boolean;
   /** Replaces the default note under the checker (who measured, outdoors only). */
   note?: { de: string; en: string };
   cityRadius: number;
