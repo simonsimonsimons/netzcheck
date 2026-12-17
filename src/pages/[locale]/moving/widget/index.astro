@@ -1,0 +1,9 @@
+---
+import WidgetPage from "../../../../components/move/WidgetPage.astro";
+import { sameLang, type Locale } from "../../../../lib/i18n";
+
+export function getStaticPaths() {
+  return sameLang("en").map((locale) => ({ params: { locale } }));
+}
+---
+<WidgetPage locale={Astro.params.locale as Locale} />

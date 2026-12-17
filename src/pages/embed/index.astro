@@ -1,0 +1,121 @@
+---
+// The widget page other sites load in an iframe: /embed/?l=de-de&a=…&lat=…&lon=…&t=light
+// Deliberately tiny: no web fonts, no cookies, no third-party requests. Only the
+// coverage tile for the address is fetched from this site.
+import { LOCALES, parseLocale, path, type Locale } from "../../lib/i18n";
+import { MARKETS, type CountryCode } from "../../data/markets";
+import { coverageMeta } from "../../lib/coverage-real";
+import { EMBED_TEXT, movePath } from "../../lib/move-text";
+import { COVERAGE_TEXT } from "../../lib/coverage-text";
+
+const site = Astro.site!.origin;
+const countries = Object.fromEntries(
+  (Object.keys(MARKETS) as CountryCode[]).map((code) => {
+    const meta = coverageMeta(code);
+    return [code, {
+      carriers: MARKETS[code].carriers,
+      operators: meta?.operators ?? null,
+      source: meta ? { de: meta.source.de, en: meta.source.en, url: meta.sourceUrl, license: meta.license, licenseUrl: meta.licenseUrl } : null,
+    }];
+  }),
+);
+const locales = Object.fromEntries(
+  LOCALES.map((l: Locale) => [l, { move: site + movePath.page(l), plans: Object.fromEntries(MARKETS[parseLocale(l).country].carriers.map((c) => [c.id, site + path.plans(l, c.id)])) }]),
+);
+const config = {
+  countries, locales,
+  text: { de: { ...EMBED_TEXT.de, levels: ["schwach", "mäßig", "gut", "sehr gut"], tech: COVERAGE_TEXT.de.tech }, en: { ...EMBED_TEXT.en, levels: ["weak", "fair", "good", "very good"], tech: COVERAGE_TEXT.en.tech } },
+};
+---
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Netzcheck</title>
+    <style is:global>
+      :root { --ink: #0d1430; --mute: #56607a; --rule: #d6dbe8; --bg: #fff; --blue: #1f3bd6; --weak: #e5484d; --fair: #f59e0b; --good: #2f9e6b; --strong: #1f7a52; --bar: #d6dbe8; }
+      html.dark { --ink: #eef1fb; --mute: #a4acc6; --rule: #28305a; --bg: #141b3a; --bar: #28305a; color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: transparent; color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      .w { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+      header { padding: 12px 14px 10px; border-bottom: 3px solid var(--blue); }
+      h1 { font-size: 16px; margin: 0; font-weight: 800; }
+      .addr { color: var(--mute); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 2px 0 0; }
+      ul { list-style: none; margin: 0; padding: 0; }
+      li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--rule); }
+      .sw { width: 12px; height: 12px; border-radius: 3px; }
+      .n { font-weight: 700; }
+      .lv { color: var(--mute); font-size: 13px; text-align: right; }
+      .m { display: inline-flex; align-items: flex-end; gap: 2px; height: 18px; }
+      .m i { width: 5px; background: var(--bar); border-radius: 1px; }
+      .m i:nth-child(1) { height: 25%; } .m i:nth-child(2) { height: 50%; } .m i:nth-child(3) { height: 75%; } .m i:nth-child(4) { height: 100%; }
+      .m[data-l="0"] i:nth-child(-n+1) { background: var(--weak); }
+      .m[data-l="1"] i:nth-child(-n+2) { background: var(--fair); }
+      .m[data-l="2"] i:nth-child(-n+3) { background: var(--good); }
+      .m[data-l="3"] i { background: var(--strong); }
+      footer { padding: 9px 14px; font-size: 12px; color: var(--mute); display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; }
+      footer a { color: inherit; }
+      footer a.cta { color: var(--blue); font-weight: 700; font-size: 13px; }
+      html.dark footer a.cta { color: #9fb0ff; }
+      .msg { padding: 16px 14px; color: var(--mute); }
+    </style>
+  </head>
+  <body>
+    <div class="w" id="w" data-config={JSON.stringify(config)}><div class="msg" aria-busy="true">…</div></div>
+    <script>
+      import { scorePlace } from "../../scripts/place-score";
+      import { level } from "../../lib/coverage";
+
+      type Cfg = {
+        countries: Record<string, { carriers: { id: string; name: string; color: string }[]; operators: string[] | null; source: null | { de: string; en: string; url: string; license: string; licenseUrl: string } }>;
+        locales: Record<string, { move: string; plans: Record<string, string> }>;
+        text: Record<"de" | "en", Record<string, any>>;
+      };
+      const root = document.getElementById("w")!;
+      const cfg = JSON.parse(root.dataset.config!) as Cfg;
+      const q = new URLSearchParams(location.search);
+      const loc = cfg.locales[q.get("l") ?? ""] ? q.get("l")! : "de-de";
+      const lang = loc.slice(0, 2) as "de" | "en";
+      const cc = loc.slice(3).toUpperCase();
+      const T = cfg.text[lang];
+      const C = cfg.countries[cc];
+      document.documentElement.lang = lang;
+      if (q.get("t") === "dark") document.documentElement.classList.add("dark");
+      const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+      const a = (q.get("a") ?? "").slice(0, 160);
+      const lat = parseFloat(q.get("lat") ?? ""), lon = parseFloat(q.get("lon") ?? "");
+
+      // Tell the host page (embed.js) how tall we are, so there is no scrollbar.
+      const report = () => parent !== window && parent.postMessage({ type: "netzcheck:height", height: root.getBoundingClientRect().height }, "*");
+      new ResizeObserver(report).observe(root);
+
+      (async () => {
+        const back = new URLSearchParams({ a, lat: String(lat), lon: String(lon) });
+        const moveUrl = `${cfg.locales[loc].move}?${back}`;
+        const head = `<header><h1>${esc(T.h)}</h1>${a ? `<p class="addr" title="${esc(a)}">${esc(a)}</p>` : ""}</header>`;
+        const foot = (extra = "") => `<footer><a class="cta" href="${esc(moveUrl)}" target="_blank" rel="noopener">${esc(T.details)} →</a>${extra}</footer>`;
+        if (!a || (C?.operators && (Number.isNaN(lat) || Number.isNaN(lon)))) {
+          root.innerHTML = `${head}<p class="msg">${esc(T.invalid)}</p>${foot()}`;
+          return;
+        }
+        const res = await scorePlace({ country: cc, carriers: C.carriers, operators: C.operators, address: a, lat, lon });
+        if (!res.ok) {
+          root.innerHTML = `${head}<p class="msg">${esc(T.outside)}</p>${foot()}`;
+          return;
+        }
+        const src = C.source
+          ? `<span><a href="${esc(C.source.url)}" target="_blank" rel="noopener">${esc(C.source[lang])}</a>, ${esc(T.outdoor)}, <a href="${esc(C.source.licenseUrl)}" target="_blank" rel="license noopener">${esc(C.source.license)}</a></span>`
+          : `<span>${esc(T.sample)}</span>`;
+        root.innerHTML = head + `<ul>${res.nets.map((n) => `
+          <li>
+            <span class="sw" style="background:${esc(n.carrier.color)}"></span>
+            <a class="n" href="${esc(cfg.locales[loc].plans[n.carrier.id])}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(n.carrier.name)}</a>
+            <span class="lv">${esc(n.tech === undefined ? T.levels[level(n.score)] : `${T.tech[n.tech]} · ${T.levels[level(n.score)]}`)}</span>
+            <span class="m" data-l="${level(n.score)}" role="img" aria-label="${n.score}/100"><i></i><i></i><i></i><i></i></span>
+          </li>`).join("")}</ul>` + foot(src);
+      })();
+    </script>
+  </body>
+</html>

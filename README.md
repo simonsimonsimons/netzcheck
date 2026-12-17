@@ -45,6 +45,13 @@ Einstellungen im Pages-Projekt:
 | `src/scripts/autocomplete.ts` | Adresssuche über Photon |
 | `src/pages/` | Statisch erzeugte Seiten |
 
+## Umzugs-Check und Widget
+
+- `/de-de/umzug/` (`/en-de/moving/`): eine neue Adresse, alle Netze, Urteil zum bisherigen Netz und günstige Tarife im passenden Netz. Nimmt `?a=…&lat=…&lon=…` entgegen (Link aus dem Widget).
+- `/de-de/umzug/widget/`: Embed-Generator mit Vorschau. Erzeugt ein Script-Snippet (`public/embed.js`, passt die Höhe an) und eine reine iframe-Variante. Beide enthalten einen normalen Link im Host-HTML als Backlink.
+- `/embed/?l=de-de&a=…&lat=…&lon=…&t=light|dark`: die Widget-Seite im iframe. `noindex`, nicht in der Sitemap, ohne Webfonts, Cookies oder Drittanfragen; darf laut `_headers` von jeder Seite eingebettet werden.
+- Texte in `src/lib/move-text.ts`, Bewertung einer Adresse in `src/scripts/place-score.ts`.
+
 ## Abdeckungsdaten (Deutschland)
 
 Quelle ist das [Mobilfunk-Monitoring der Bundesnetzagentur](https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/start.html) im Gigabit-Grundbuch: Außenversorgung je Netzbetreiber (Telekom, Vodafone, Telefónica/O2, 1&1) und Technologie (2G, 4G, 5G, 5G SA) im 100-m-Raster des BKG (EPSG:3035), halbjährlich aktualisiert. Lizenz: [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Die Quellenangabe mit Datenstand, Lizenzlink und dem Hinweis „Eigene Aufbereitung“ steht neben jeder Abdeckungsanzeige (`CoverageSource.astro`).

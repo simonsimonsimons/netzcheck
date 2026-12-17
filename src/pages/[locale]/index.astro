@@ -5,6 +5,7 @@ import ShareBox from "../../components/ShareBox.astro";
 import { familyPath, ts } from "../../lib/i18n-share";
 import Notify from "../../components/Notify.astro";
 import { LOCALES, parseLocale, path, t, type Locale } from "../../lib/i18n";
+import { MOVE_TEXT, movePath } from "../../lib/move-text";
 import { ROUTE_TEXT, routePath, routeTitle, routesOf } from "../../lib/routes";
 
 export function getStaticPaths() {
@@ -47,6 +48,7 @@ const jsonLd = [
   </section>
   <section class="band">
     <div class="wrap">
+      <p class="links" style="margin:0 0 40px"><a href={movePath.page(locale)}>{MOVE_TEXT[lang].nav}</a></p>
       <h2>{d.allOutagesNav}</h2>
       <ul class="links" style="margin-top:14px">
         {market.cities.flatMap((c) => market.carriers.map((n) => (
