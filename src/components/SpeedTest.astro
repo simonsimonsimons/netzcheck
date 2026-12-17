@@ -1,0 +1,314 @@
+---
+// Browser speed test with opt-in sharing of the result.
+// Measuring runs entirely in the browser (@cloudflare/speedtest). Nothing is sent
+// to us unless the visitor ticks the consent box and presses "save".
+import { parseLocale, path, type Locale } from "../lib/i18n";
+import { NT_TEXT } from "../lib/netztest-text";
+import { CARRIERS, type Country } from "../lib/netztest";
+
+const { locale } = Astro.props as { locale: Locale };
+const { lang, country, market } = parseLocale(locale);
+const T = NT_TEXT[lang];
+const extraNames: Record<string, string> = { "1und1": "1&1" };
+const carriers = CARRIERS[country as Country].map((id) => ({
+  id,
+  name: market.carriers.find((c) => c.id === id)?.name ?? extraNames[id] ?? id,
+}));
+const config = {
+  lang,
+  country,
+  carriers,
+  text: {
+    start: T.start, again: T.again, stop: T.stop, running: T.running, done: T.done, failed: T.failed,
+    wifiHint: T.wifiHint, verdicts: [T.verdict(60), T.verdict(20), T.verdict(5), T.verdict(0)],
+    detected: T.detected("%s"), locOk: T.locOk("%s"), locDenied: T.locDenied,
+    saved: T.saved, saveFailed: T.saveFailed, limit: T.limit, areaNone: T.areaNone,
+    measurements: [T.measurements(1), T.measurements(2)], mbps: T.mbps, ms: T.ms,
+    down: T.down, up: T.up, ping: T.ping,
+  },
+};
+---
+<section class="band field hero">
+  <div class="wrap split">
+    <div>
+      <h1>{T.h1}</h1>
+      <p class="lede">{T.lede}</p>
+      <p class="sample">{T.volume}</p>
+    </div>
+    <div class="panel st" id="speedtest" data-config={JSON.stringify(config)}>
+      <div class="gauges" aria-live="polite">
+        <div class="g"><span class="lbl">{T.down}</span><b id="stDown">–</b><small>{T.mbps}</small></div>
+        <div class="g"><span class="lbl">{T.up}</span><b id="stUp">–</b><small>{T.mbps}</small></div>
+        <div class="g"><span class="lbl">{T.ping}</span><b id="stPing">–</b><small>{T.ms}</small></div>
+        <div class="g"><span class="lbl">{T.jitter}</span><b id="stJitter">–</b><small>{T.ms}</small></div>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="stProgress"></i></div>
+      <p id="stStatus" class="status-line" role="status"></p>
+      <p id="stVerdict" class="verdict" hidden></p>
+      <p id="stWifi" class="note" hidden>{T.wifiHint}</p>
+      <button class="btn" id="stStart" type="button">{T.start}</button>
+      <p class="small mute engine">{T.engine}</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="stShare" hidden>
+  <div class="wrap split">
+    <form class="stack share" id="stForm" autocomplete="off">
+      <h2>{T.shareH}</h2>
+      <p class="mute">{T.shareLede}</p>
+      <fieldset>
+        <legend>{T.connection}</legend>
+        {(["cellular", "wifi", "other"] as const).map((c) => (
+          <label class="opt"><input type="radio" name="connection" value={c} checked={c === "cellular"} /> {T.connections[c]}</label>
+        ))}
+      </fieldset>
+      <div>
+        <label for="stCarrier"><b>{T.carrier}</b></label>
+        <select id="stCarrier" name="carrier">
+          {carriers.map((c) => <option value={c.id}>{c.name}</option>)}
+          <option value="other">{T.carrierOther}</option>
+        </select>
+        <p id="stDetected" class="small mute" hidden></p>
+      </div>
+      <fieldset>
+        <legend>{T.location}</legend>
+        <button type="button" class="btn quiet" id="stGps">{T.useGps}</button>
+        <div class="acw">
+          <label for="stAddr" class="small mute">{T.orAddress}</label>
+          <input id="stAddr" type="text" placeholder={T.addrPh} role="combobox" aria-autocomplete="list"
+            aria-expanded="false" aria-controls="stAddrList" />
+          <ul class="ac" id="stAddrList" role="listbox" hidden></ul>
+        </div>
+        <p id="stLoc" class="small" aria-live="polite"></p>
+        <label class="opt small"><input type="checkbox" id="stNoLoc" /> {T.locNone}</label>
+      </fieldset>
+      <label class="opt consent"><input type="checkbox" id="stConsent" required /> <span>{T.consent} <a href={path.privacy(locale)}>{T.privacyLink}</a></span></label>
+      <button class="btn" id="stSave" type="submit" disabled>{T.save}</button>
+      <p id="stSaved" role="status"></p>
+    </form>
+    <div id="stArea" hidden>
+      <h2>{T.areaH}</h2>
+      <p class="mute small">{T.areaLede}</p>
+      <ol class="area" id="stAreaList"></ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .st { display: grid; gap: 16px; }
+  .gauges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .g { border: 1px solid var(--rule); border-radius: var(--r-s); padding: 12px; display: grid; }
+  .g .lbl { font-size: 14px; color: var(--mute); }
+  .g b { font: 800 34px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+  .g small { color: var(--mute); }
+  .bar { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--blue); transition: width 0.4s; }
+  .status-line { min-height: 1.5em; margin: 0; }
+  .verdict { font-weight: 700; margin: 0; }
+  .note { background: var(--paper); border-left: 4px solid var(--fair); padding: 8px 12px; margin: 0; }
+  .engine { margin: 0; }
+  .share fieldset { border: 1px solid var(--rule); border-radius: var(--r-s); padding: 12px 16px; display: grid; gap: 8px; }
+  .share legend { font-weight: 700; padding: 0 4px; }
+  .opt { display: flex; gap: 8px; align-items: flex-start; }
+  .opt input { margin-top: 5px; flex: none; width: 18px; height: 18px; }
+  .share select, .share input[type="text"] { width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--r-s); background: var(--white); color: var(--ink); }
+  .consent { font-size: 15px; }
+  .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .acw { position: relative; }
+  .ac { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--white); border: 1px solid var(--rule); border-radius: var(--r-m); box-shadow: 0 12px 32px rgb(13 20 48 / 0.2); max-height: 320px; overflow: auto; }
+  .ac :global(li) { padding: 10px 12px; border-radius: var(--r-s); cursor: pointer; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+  .ac :global(li small) { color: var(--mute); font-size: 14px; }
+  .ac :global(li[aria-selected="true"]) { background: var(--paper); }
+  .area { list-style: none; padding: 0; margin: 12px 0 0; border-top: 2px solid var(--ink); }
+  .area :global(li) { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .area :global(small) { color: var(--mute); grid-column: 1 / -1; }
+</style>
+
+<script>
+  import SpeedTest from "@cloudflare/speedtest";
+  import { attachAutocomplete } from "../scripts/autocomplete";
+  import { coarseCell, type AreaStats } from "../lib/netztest";
+
+  const root = document.getElementById("speedtest")!;
+  const cfg = JSON.parse(root.dataset.config!) as {
+    lang: "de" | "en"; country: string; carriers: { id: string; name: string }[]; text: Record<string, any>;
+  };
+  const T = cfg.text;
+  const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
+  const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const fmt = (v: number | null | undefined, digits = 1) =>
+    v === null || v === undefined || !Number.isFinite(v) ? "–" : v.toLocaleString(cfg.lang === "de" ? "de-DE" : "en-GB", { maximumFractionDigits: v >= 100 ? 0 : digits });
+
+  // Data-saving measurement plan: at most ~37 MB down and ~20 MB up. Bigger
+  // files are only fetched while smaller ones finish in under a second.
+  const MEASUREMENTS = [
+    { type: "latency", numPackets: 1 },
+    { type: "download", bytes: 1e5, count: 1, bypassMinDuration: true },
+    { type: "latency", numPackets: 20 },
+    { type: "download", bytes: 1e5, count: 8 },
+    { type: "download", bytes: 1e6, count: 6 },
+    { type: "upload", bytes: 1e5, count: 6 },
+    { type: "upload", bytes: 1e6, count: 4 },
+    { type: "download", bytes: 1e7, count: 3 },
+    { type: "upload", bytes: 5e6, count: 3 },
+  ];
+  const STEPS = MEASUREMENTS.length;
+
+  const startBtn = $<HTMLButtonElement>("stStart");
+  const status = $("stStatus"), progress = $("stProgress");
+  let engine: SpeedTest | null = null;
+  let step = 0;
+  let result: { down: number | null; up: number | null; latency: number | null; jitter: number | null } | null = null;
+
+  const mbps = (bps: number | undefined) => (bps ? bps / 1e6 : null);
+  const show = (r: SpeedTest["results"]) => {
+    const s = r.getSummary();
+    $("stDown").textContent = fmt(mbps(s.download));
+    $("stUp").textContent = fmt(mbps(s.upload));
+    $("stPing").textContent = fmt(s.latency ?? null, 0);
+    $("stJitter").textContent = fmt(s.jitter ?? null, 0);
+    return s;
+  };
+
+  // Network type from the browser where it tells (Chrome on Android), else from the server.
+  const conn = (navigator as any).connection as { type?: string } | undefined;
+  const browserType = conn?.type === "cellular" ? "cellular" : conn?.type === "wifi" || conn?.type === "ethernet" ? "wifi" : null;
+  const ctx = fetch("/api/netztest/kontext").then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<
+    { asn: number | null; org: string | null; country: string | null; carrier: string | null } | null
+  >;
+
+  function finish(ok: boolean) {
+    startBtn.textContent = T.again;
+    startBtn.disabled = false;
+    if (!engine || !ok) { status.textContent = T.failed; return; }
+    const s = show(engine.results);
+    result = { down: mbps(s.download), up: mbps(s.upload), latency: s.latency ?? null, jitter: s.jitter ?? null };
+    if (result.down === null && result.latency === null) { status.textContent = T.failed; result = null; return; }
+    progress.style.width = "100%";
+    status.textContent = T.done;
+    const d = result.down ?? 0;
+    const v = $("stVerdict");
+    v.textContent = T.verdicts[d >= 50 ? 0 : d >= 15 ? 1 : d >= 3 ? 2 : 3];
+    v.hidden = false;
+    $("stWifi").hidden = browserType !== "wifi";
+    $("stShare").hidden = false;
+    $<HTMLSpanElement>("stSaved").textContent = "";
+    updateSave();
+  }
+
+  startBtn.addEventListener("click", () => {
+    if (engine?.isRunning) { engine.pause(); finish(false); engine = null; return; }
+    step = 0;
+    result = null;
+    progress.style.width = "2%";
+    ["stDown", "stUp", "stPing", "stJitter"].forEach((id) => ($(id).textContent = "–"));
+    $("stVerdict").hidden = true;
+    status.textContent = T.running;
+    startBtn.textContent = T.stop;
+    engine = new SpeedTest({
+      autoStart: true,
+      measurements: MEASUREMENTS as any,
+      // Don't send results to Cloudflare's own statistics; only the visitor decides what is shared.
+      logAimApiUrl: null,
+      logMeasurementApiUrl: null,
+      abortTestDuration: 45000,
+      abortRequestDuration: 15000,
+    } as any);
+    engine.onResultsChange = () => {
+      step = Math.min(step + 1, STEPS * 3);
+      progress.style.width = `${Math.min(95, 5 + (step / (STEPS * 3)) * 90)}%`;
+      if (engine) show(engine.results);
+    };
+    engine.onFinish = () => finish(true);
+    engine.onError = (e) => console.warn("speedtest", e);
+  });
+
+  // ---- sharing (opt-in) ----
+  const form = $<HTMLFormElement>("stForm");
+  const carrierSel = $<HTMLSelectElement>("stCarrier");
+  const consent = $<HTMLInputElement>("stConsent");
+  const noLoc = $<HTMLInputElement>("stNoLoc");
+  const saveBtn = $<HTMLButtonElement>("stSave");
+  const locEl = $("stLoc");
+  let place: { cell: string; tile: string; source: "gps" | "address" } | null = null;
+
+  if (browserType) (form.querySelector(`input[name=connection][value=${browserType}]`) as HTMLInputElement).checked = true;
+  ctx.then((c) => {
+    if (!c) return;
+    if (c.carrier && c.country === cfg.country) carrierSel.value = c.carrier;
+    if (c.org) { const el = $("stDetected"); el.textContent = T.detected.replace("%s", c.org); el.hidden = false; }
+  });
+
+  function updateSave() {
+    saveBtn.disabled = !(result && consent.checked && (place || noLoc.checked));
+  }
+  consent.addEventListener("change", updateSave);
+  noLoc.addEventListener("change", updateSave);
+
+  function setPlace(lat: number, lon: number, source: "gps" | "address") {
+    const c = coarseCell(lat, lon);
+    place = { ...c, source };
+    noLoc.checked = false;
+    locEl.textContent = T.locOk.replace("%s", c.cell);
+    updateSave();
+    loadArea(c.tile);
+  }
+
+  $("stGps").addEventListener("click", () => {
+    if (!navigator.geolocation) { locEl.textContent = T.locDenied; return; }
+    navigator.geolocation.getCurrentPosition(
+      (p) => setPlace(p.coords.latitude, p.coords.longitude, "gps"),
+      () => { locEl.textContent = T.locDenied; },
+      { enableHighAccuracy: false, maximumAge: 600000, timeout: 15000 },
+    );
+  });
+  attachAutocomplete($<HTMLInputElement>("stAddr"), $<HTMLUListElement>("stAddrList"), { lang: cfg.lang, country: cfg.country },
+    (s) => setPlace(s.lat, s.lon, "address"));
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!result || !consent.checked) return;
+    saveBtn.disabled = true;
+    const connection = (form.querySelector("input[name=connection]:checked") as HTMLInputElement).value;
+    const body = {
+      consent: true,
+      country: cfg.country,
+      carrier: carrierSel.value,
+      connection,
+      locSource: place ? place.source : "none",
+      cell: place?.cell,
+      tile: place?.tile,
+      ...result,
+    };
+    const out = $("stSaved");
+    try {
+      const r = await fetch("/api/netztest", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      out.textContent = r.ok ? T.saved : r.status === 429 ? T.limit : T.saveFailed;
+      if (r.ok) { result = null; if (place) loadArea(place.tile, true); }
+    } catch {
+      out.textContent = T.saveFailed;
+    }
+    updateSave();
+  });
+
+  // ---- area results ----
+  async function loadArea(tile: string, fresh = false) {
+    const [tx, ty] = tile.split("-").map(Number);
+    const tiles = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => `${tx + dx}-${ty + dy}`)).join(",");
+    try {
+      const r = await fetch(`/api/netztest?tiles=${tiles}`, { cache: fresh ? "reload" : "default" });
+      if (!r.ok) return;
+      const data = (await r.json()) as { carriers: AreaStats[] };
+      const names = Object.fromEntries(cfg.carriers.map((c) => [c.id, c.name]));
+      const list = $("stAreaList");
+      const rows = data.carriers.filter((c) => names[c.carrier]);
+      list.innerHTML = rows.length
+        ? rows.map((c) => `<li><b>${esc(names[c.carrier])}</b><span>${fmt(c.down)} ${esc(T.mbps)} ↓ · ${fmt(c.up)} ${esc(T.mbps)} ↑ · ${fmt(c.latency, 0)} ${esc(T.ms)}</span><small>${esc(c.n === 1 ? T.measurements[0] : T.measurements[1].replace("2", String(c.n)))}</small></li>`).join("")
+        : `<li><span>${esc(T.areaNone)}</span></li>`;
+      $("stArea").hidden = false;
+    } catch {
+      /* area stats are a bonus; ignore network errors */
+    }
+  }
+</script>
