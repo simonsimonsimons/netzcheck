@@ -1,7 +1,7 @@
 // Real coverage lookup in the browser: projects the geocoded address onto the
 // regulator's 100 m grid and reads one precomputed tile (see scripts/coverage).
 // The address never leaves the visitor's browser: only the 10 km tile is fetched.
-import { TILE_CELLS, locate, techAt, techScore, tileName, toLaea } from "./grid.mjs";
+import { TILE_CELLS, locate, project, techAt, techScore, tileName } from "./grid.mjs";
 
 export interface CoverageMeta {
   stand: string;
@@ -12,6 +12,8 @@ export interface CoverageMeta {
   operators: string[];
   /** True when the per-operator split is estimated from official network counts (scripts/coverage). */
   estimated?: boolean;
+  /** Grid system of the tiles, e.g. "EPSG:25832"; EPSG:3035 when missing. */
+  crs?: string;
   /** Replaces the default note under the checker (who measured, outdoors only). */
   note?: { de: string; en: string };
   cityRadius: number;
@@ -60,7 +62,8 @@ const NEAR = 2; // cells around the address: 5 x 5 = 500 m x 500 m
  * Returns undefined when the point lies outside the dataset.
  */
 export async function coverageAt(country: string, meta: CoverageMeta, lat: number, lon: number): Promise<PointCoverage[] | undefined> {
-  const { e, n } = toLaea(lat, lon);
+  // Each dataset names its grid system (Germany: EPSG:25832, Austria: EPSG:3035).
+  const { e, n } = project(coverageMeta(country)?.crs ?? meta.crs, lat, lon);
   const cellAt = async (de: number, dn: number) => {
     const p = locate(e + de * 100, n + dn * 100);
     const view = await loadTile(country, p.tx, p.ty);

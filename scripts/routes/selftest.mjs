@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks the route sampling and dead-zone detection with synthetic coverage.
 import assert from "node:assert/strict";
-import { toLaea } from "../../src/lib/grid.mjs";
+import { toUtm32 } from "../../src/lib/grid.mjs";
 import { analyse, gapsOf, lineLength, plausible, sampleLine } from "./build-routes.mjs";
 
 // Sampling: ~100 m apart along a 10 km line, first point at the start.
@@ -10,7 +10,7 @@ const len = lineLength(line);
 const pts = sampleLine(line);
 assert.ok(Math.abs(len - 10000) < 100, `length ${len}`);
 assert.equal(pts.length, Math.floor(len / 100) + 1);
-const p0 = toLaea(52.0, 10.0);
+const p0 = toUtm32(52.0, 10.0);
 assert.ok(Math.hypot(pts[0].e - p0.e, pts[0].n - p0.n) < 1);
 assert.ok(Math.abs(Math.hypot(pts[5].e - pts[4].e, pts[5].n - pts[4].n) - 100) < 0.5);
 
@@ -28,7 +28,7 @@ const cellAt = (p) => {
   const op1 = d > third && d < 2 * third ? 1 : 2; // 2G in the middle, else 4G
   return 3 | (op1 << 3);
 };
-const stops = [["A", 52.0, 10.0], ["B", 52.045, 10.0], ["C", 52.09, 10.0]].map(([name, lat, lon]) => ({ name, ...toLaea(lat, lon) }));
+const stops = [["A", 52.0, 10.0], ["B", 52.045, 10.0], ["C", 52.09, 10.0]].map(([name, lat, lon]) => ({ name, ...toUtm32(lat, lon) }));
 const r = analyse(pts, cellAt, stops);
 assert.equal(r.stops[1].name, "B");
 assert.ok(Math.abs(r.stops[1].km - 5) < 0.2);

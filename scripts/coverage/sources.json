@@ -4,6 +4,7 @@
     "url": "https://data.bundesnetzagentur.de/Bundesnetzagentur/GIGA/DE/MobilfunkMonitoring/2606/202607_MobilfunkMonitoring.zip",
     "gpkgUrl": "https://data.bundesnetzagentur.de/Bundesnetzagentur/GIGA/DE/MobilfunkMonitoring/2606/202607_Geodaten_MobilfunkMonitoring.zip",
     "stand": "2026-06",
+    "crs": "EPSG:25832",
     "operators": [
       "telekom",
       "vodafone",
