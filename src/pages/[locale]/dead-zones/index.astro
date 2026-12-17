@@ -1,0 +1,11 @@
+---
+// Route overview, en pages: segment "dead-zones" (see ROUTE_SEG in src/lib/routes.ts).
+import RouteIndex from "../../../components/routes/RouteIndex.astro";
+import { parseLocale, type Locale } from "../../../lib/i18n";
+import { ROUTE_LOCALES } from "../../../lib/routes";
+
+export function getStaticPaths() {
+  return ROUTE_LOCALES.filter((l) => parseLocale(l).lang === "en").map((locale) => ({ params: { locale } }));
+}
+---
+<RouteIndex locale={Astro.params.locale as Locale} />

@@ -8,9 +8,12 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "prebuild": "node scripts/coverage/build-de.mjs --auto",
+    "prebuild": "node scripts/coverage/build-de.mjs --auto && node scripts/routes/build-routes.mjs --auto",
     "coverage": "node scripts/coverage/build-de.mjs",
-    "coverage:test": "node scripts/coverage/selftest.mjs"
+    "coverage:test": "node scripts/coverage/selftest.mjs",
+    "routes": "node scripts/routes/build-routes.mjs",
+    "routes:fetch": "node scripts/routes/build-routes.mjs --fetch-only",
+    "routes:test": "node scripts/routes/selftest.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",

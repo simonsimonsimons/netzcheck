@@ -1,0 +1,12 @@
+---
+// One route, de pages: /<locale>/funkloecher/<route>/
+import RoutePage from "../../../../components/routes/RoutePage.astro";
+import { parseLocale, type Locale } from "../../../../lib/i18n";
+import { ROUTE_LOCALES, routesOf } from "../../../../lib/routes";
+
+export function getStaticPaths() {
+  return ROUTE_LOCALES.filter((l) => parseLocale(l).lang === "de").flatMap((locale) =>
+    routesOf(parseLocale(locale).country).map((route) => ({ params: { locale, route: route.slug }, props: { route } })));
+}
+---
+<RoutePage locale={Astro.params.locale as Locale} route={Astro.props.route} />
