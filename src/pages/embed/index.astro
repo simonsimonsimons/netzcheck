@@ -15,7 +15,12 @@ const countries = Object.fromEntries(
     return [code, {
       carriers: MARKETS[code].carriers,
       operators: meta?.operators ?? null,
-      source: meta ? { de: meta.source.de, en: meta.source.en, url: meta.sourceUrl, license: meta.license, licenseUrl: meta.licenseUrl } : null,
+      source: meta ? {
+        // An estimated split per operator must say so wherever its numbers appear.
+        de: meta.source.de + (meta.estimated ? " (Zuordnung zu den Netzen geschätzt)" : ""),
+        en: meta.source.en + (meta.estimated ? " (split by network estimated)" : ""),
+        url: meta.sourceUrl, license: meta.license, licenseUrl: meta.licenseUrl,
+      } : null,
     }];
   }),
 );

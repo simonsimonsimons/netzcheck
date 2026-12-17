@@ -72,7 +72,12 @@ Ohne eingecheckte Daten zeigt die Seite Beispielwerte und sagt das. Der Daten-Sc
 
 **Spaltenaufbau:** Das Skript erkennt Zellen-ID (`100mN…E…` oder `CRS3035RES100mN…E…`) bzw. x/y-Koordinaten sowie Betreiber/Technologie als Spalten (`telekom_5g`) oder Zeilen (`betreiber`, `technologie`). Passt nichts, mit `--inspect` ansehen und `scripts/coverage/schema-de.json` anlegen, z. B. `{"id": "GITTER_ID", "wide": {"T_5G": ["telekom", "g5"]}}` oder `{"x": "X", "y": "Y", "operator": "Betreiber", "technology": "Technik"}`.
 
-Österreich und die Schweiz nutzen weiterhin Beispieldaten.
+**Format der Bundesnetzagentur (Stand 2026):** Die freien Dateien nennen je 100-m-Zelle nur, **wie viele** Netze 2G, 4G, 5G und 5G SA anbieten (`id,gsm_out,lte,nr_sa,nr_gesamt`, Werte 0–4), nicht welche. Daraus entstehen zwei Datensätze:
+
+- `public/coverage/de-netze/` + `coverage-de-netze.json`: die amtliche Anzahl, exakt (Stadtseiten: „Amtliche Daten: Netze vor Ort“).
+- `public/coverage/de/` + `coverage-de.json`: **geschätzte** Zuordnung je Netz (Entscheidung Simon, 17.12.2026). Eine Zelle mit k Netzen bekommt die k Betreiber mit der größten bundesweiten Flächenabdeckung für diese Technik (Reihenfolge und Quelle in `sources.json` unter `estimate`). Überall, wo Werte je Netz erscheinen, steht „geschätzt“ (`meta.estimated`).
+
+Österreich und die Schweiz: siehe eigene Abschnitte bzw. `docs/abdeckungsdaten.md`.
 
 ## Netztest (eigene Messdaten)
 

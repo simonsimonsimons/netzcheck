@@ -10,6 +10,36 @@
       "o2",
       "1und1"
     ],
+    "networks": 4,
+    "estimate": {
+      "_comment": "The published files only give the NUMBER of networks per cell and technology. Simon chose (2026-12-17) to estimate which ones: a cell with k networks gets the k operators with the largest national area share for that technology. Shares from 'Mobilfunkstatistik nach Netzbetreiber', Stand Juni 2026 (Telekom/Vodafone/Telefónica/1&1: 2G 98.8/98.3/98.4/0.0, 4G 92.6/92.2/88.3/3.0, 5G 89.9/77.2/80.2/2.1 %). 5G SA: no figures, 5G order used.",
+      "order": {
+        "g2": [
+          "telekom",
+          "o2",
+          "vodafone"
+        ],
+        "g4": [
+          "telekom",
+          "vodafone",
+          "o2",
+          "1und1"
+        ],
+        "g5": [
+          "telekom",
+          "o2",
+          "vodafone",
+          "1und1"
+        ],
+        "g5sa": [
+          "telekom",
+          "o2",
+          "vodafone",
+          "1und1"
+        ]
+      },
+      "statsUrl": "https://gigabitgrundbuch.bund.de/GIGA/DE/Downloads_Suche/aktuell/Auswertung_Bund_anbieterspezifisch.pdf?__blob=publicationFile&v=11"
+    },
     "source": {
       "de": "Bundesnetzagentur, Gigabit-Grundbuch, Mobilfunk-Monitoring",
       "en": "Bundesnetzagentur (Federal Network Agency), Gigabit-Grundbuch, mobile coverage monitoring"

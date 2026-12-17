@@ -5,7 +5,8 @@ import PlanCard from "../../../../components/PlanCard.astro";
 import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../../lib/i18n";
 import { cityScore, level } from "../../../../lib/coverage";
 import { coverageMeta } from "../../../../lib/coverage-real";
-import { COVERAGE_TEXT } from "../../../../lib/coverage-text";
+import { networksMeta } from "../../../../lib/coverage-networks";
+import { COVERAGE_TEXT, NETWORKS_TEXT } from "../../../../lib/coverage-text";
 import CoverageSource from "../../../../components/CoverageSource.astro";
 import { formatDate } from "../../../../data/markets";
 import { ROUTE_TEXT, routePath, routeTitle, routesThrough } from "../../../../lib/routes";
@@ -24,6 +25,8 @@ const { kind, id } = Astro.props;
 const locale = Astro.params.locale as Locale;
 const { lang, market } = parseLocale(locale);
 const meta = coverageMeta(market.code);
+// Official network counts (which share of the area has 1..all networks), where no per-operator data exists.
+const netMeta = networksMeta(market.code);
 const ct = COVERAGE_TEXT[lang];
 const d = t(locale);
 
@@ -68,18 +71,27 @@ const jsonLd = kind === "plans"
       </div>
       {kind === "coverage" && (
         <div class="panel">
+          {netMeta?.cities[city!.slug] && (
+            <div class="official">
+              <b>{NETWORKS_TEXT[lang].heading}</b>
+              <p class="small">{NETWORKS_TEXT[lang].city(netMeta.cities[city!.slug], netMeta.networks)}</p>
+              <p class="small mute">{ct.cityNote(netMeta.cityRadius / 1000)}</p>
+              <CoverageSource meta={netMeta} lang={lang} />
+              <p class="small mute">{meta?.estimated ? ct.estimatedLine : NETWORKS_TEXT[lang].perNetSample}</p>
+            </div>
+          )}
           {nets.map(({ c, s, share }) => (
             <div class="cov">
               <span class="carrier"><span class="swatch" style={`background:${c.color}`}></span>{c.name}</span>
               <span class="meter" data-l={level(s)} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
               <span><b>{d.levels[level(s)]}</b> <span class="mute">{s}/100</span></span>
-              {share && <span class="share small mute">{ct.cityShare(share.g5, share.g4)}</span>}
+              {share && <span class="share small mute">{ct.cityShare(share.g5, share.g4)}{meta?.estimated && ` (${ct.estimated})`}</span>}
             </div>
           ))}
           {meta?.cities[city!.slug]
             ? <>
-                <p class="small mute" style="margin:12px 0 0">{ct.cityNote(meta.cityRadius / 1000)} {ct.realNote}</p>
-                <CoverageSource meta={meta} lang={lang} />
+                <p class="small mute" style="margin:12px 0 0">{ct.cityNote(meta.cityRadius / 1000)} {meta.note?.[lang] ?? ct.realNote}</p>
+                {!netMeta && <CoverageSource meta={meta} lang={lang} />}
               </>
             : <p class="small mute" style="margin:12px 0 0">{d.cityScoreNote} {ct.sampleCoverage}</p>}
         </div>
@@ -103,5 +115,7 @@ const jsonLd = kind === "plans"
 <style>
   .cov { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(110px, auto); gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
   .cov:first-child { padding-top: 0; }
+  .official { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 2px solid var(--rule); }
+  .official p { margin: 6px 0 0; }
   .cov .share { grid-column: 1 / -1; margin-top: -8px; }
 </style>
