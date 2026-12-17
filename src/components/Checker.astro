@@ -1,5 +1,8 @@
 ---
 import { t, parseLocale, type Locale } from "../lib/i18n";
+import { coverageMeta } from "../lib/coverage-real";
+import { COVERAGE_TEXT } from "../lib/coverage-text";
+import CoverageSource from "./CoverageSource.astro";
 import { formatDate } from "../data/markets";
 
 interface Props { locale: Locale }
@@ -7,6 +10,9 @@ const { locale } = Astro.props;
 const d = t(locale);
 const { lang, market } = parseLocale(locale);
 const places = [d.home, d.work, d.office];
+// Real coverage when the data build ran for this country, otherwise the sample model.
+const meta = coverageMeta(market.code);
+const ct = COVERAGE_TEXT[lang];
 // Everything the client script needs, serialized once.
 const config = {
   lang,
@@ -14,11 +20,13 @@ const config = {
   currency: market.currency,
   carriers: market.carriers,
   plans: market.plans,
+  coverage: meta ? { operators: meta.operators } : null,
   text: {
     overall: d.overall, plan: d.plan, bestNet: d.bestNet, weakAt: d.weakAt, noWeak: d.noWeak,
     levels: d.levels, perMonth: d.perMonth, per4Weeks: d.per4Weeks, then: d.then, unlimited: d.unlimited, noPlan: d.noPlan,
     overBudget: d.overBudget, onNet: d.onNet, term: d.term, months: d.months, none: d.none, places,
     toOffer: d.toOffer, recommended: d.recommended, monthly: d.monthlyCancel,
+    tech: ct.tech, pick: ct.pick, outside: ct.outside, loading: ct.loading,
   },
 };
 ---
@@ -43,7 +51,10 @@ const config = {
           <div><label for="budget">{d.budget} <output id="budgetOut"></output></label><input type="range" id="budget" min="5" max="80" step="5" value="35" /></div>
         </div>
       </form>
-      <p class="sample" style="margin-top:14px">{d.sampleNote}</p>
+      {meta
+        ? <p class="sample" style="margin-top:14px">{ct.realNote}</p>
+        : <p class="sample" style="margin-top:14px">{ct.sampleCoverage} {d.sampleNote}</p>}
+      {meta && <CoverageSource meta={meta} lang={lang} />}
     </div>
     <div class="panel result" id="result" aria-live="polite">
       <div class="emptystate">
@@ -97,16 +108,21 @@ const config = {
   .spot span { font-size: 14px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .net-plan { font-size: 15px; color: var(--mute); }
   .net-plan strong { color: var(--ink); }
+  .spot.nodata { grid-template-columns: minmax(0, 1fr); }
+  .spot.nodata span { white-space: normal; }
+  .hero .source { color: rgb(255 255 255 / 0.75); }
 </style>
 
 <script>
   import { scoreFor, level, overall } from "../lib/coverage";
+  import { coverageAt, type CoverageMeta } from "../lib/coverage-real";
   import { attachAutocomplete } from "../scripts/autocomplete";
   import { offerUrl, planLabel, type Plan, type Carrier } from "../data/markets";
 
   const form = document.getElementById("checker") as HTMLFormElement;
   const cfg = JSON.parse(form.dataset.config!) as {
     lang: "de" | "en"; country: string; currency: string; carriers: Carrier[]; plans: Plan[];
+    coverage: Pick<CoverageMeta, "operators"> | null;
     text: Record<string, any>;
   };
   const T = cfg.text;
@@ -123,12 +139,20 @@ const config = {
   // Restore the visitor's last inputs (kept only in their browser).
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
-    inputs.forEach((el, i) => (el.value = saved.addr?.[i] ?? ""));
+    inputs.forEach((el, i) => {
+      el.value = saved.addr?.[i] ?? "";
+      const g = saved.geo?.[i];
+      if (el.value && Array.isArray(g)) { el.dataset.lat = String(g[0]); el.dataset.lon = String(g[1]); }
+    });
     if (saved.gb) gb.value = saved.gb;
     if (saved.budget) budget.value = saved.budget;
   } catch {}
   const persist = () => {
-    try { localStorage.setItem(STORE, JSON.stringify({ addr: inputs.map((e) => e.value), gb: gb.value, budget: budget.value })); } catch {}
+    try { localStorage.setItem(STORE, JSON.stringify({
+      addr: inputs.map((e) => e.value),
+      geo: inputs.map((e) => (e.dataset.lat ? [+e.dataset.lat, +e.dataset.lon!] : null)),
+      gb: gb.value, budget: budget.value,
+    })); } catch {}
   };
 
   const meter = (s: number) => `<span class="meter" data-l="${level(s)}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
@@ -142,19 +166,52 @@ const config = {
     return ok.find((p) => p.price <= maxPrice) ?? ok[0];
   }
 
-  function render() {
+  type Place = { label: string; addr: string; lat?: number; lon?: number; s?: number[]; tech?: number[]; note?: string };
+
+  /** Fills in coverage per carrier for each place: real data where available, else the sample model. */
+  async function score(places: Place[]) {
+    const real = cfg.coverage;
+    if (!real) { places.forEach((p) => (p.s = cfg.carriers.map((c) => scoreFor(p.addr, c.id)))); return; }
+    await Promise.all(places.map(async (p) => {
+      if (p.lat === undefined || p.lon === undefined) { p.note = T.pick; return; }
+      const cov = await coverageAt(cfg.country, real as CoverageMeta, p.lat, p.lon);
+      if (!cov) { p.note = T.outside; return; }
+      const ops = cfg.carriers.map((c) => cov[real.operators.indexOf(c.id)]);
+      p.s = ops.map((o) => o?.score ?? 0);
+      p.tech = ops.map((o) => o?.tech ?? 0);
+    }));
+  }
+
+  let renderId = 0;
+  async function render() {
+    const id = ++renderId;
     $("gbOut").textContent = `${gb.value} GB`;
     $("budgetOut").textContent = money(+budget.value);
-    const places = inputs.map((el, i) => ({ label: T.places[i], addr: el.value.trim() })).filter((p) => p.addr);
+    const all: Place[] = inputs
+      .map((el, i) => ({ label: T.places[i], addr: el.value.trim(), lat: el.dataset.lat ? +el.dataset.lat : undefined, lon: el.dataset.lon ? +el.dataset.lon : undefined }))
+      .filter((p) => p.addr);
+    if (all.length && cfg.coverage) resultEl.setAttribute("aria-busy", "true");
+    await score(all);
+    if (id !== renderId) return; // a newer input won
+    resultEl.removeAttribute("aria-busy");
+    const places = all.filter((p) => p.s);
+    const missing = all.filter((p) => !p.s);
+    const missingHtml = missing.map((p) => `<div class="spot nodata"><b>${esc(p.label)}</b><span>${esc(p.addr)}: ${esc(p.note ?? "")}</span></div>`).join("");
     $("plansBand").hidden = !places.length;
-    if (!places.length) { resultEl.innerHTML = emptyHtml; $("plans").innerHTML = ""; return; }
+    if (!places.length) {
+      resultEl.innerHTML = missing.length ? `<div class="net"><div class="spots">${missingHtml}</div></div>` : emptyHtml;
+      $("plans").innerHTML = "";
+      return;
+    }
 
     const minGb = +gb.value, maxPrice = +budget.value;
     // One computation feeds both the network list and the offers below, so they always agree.
     const nets = cfg.carriers
       .map((c) => {
-        const s = places.map((p) => scoreFor(p.addr, c.id));
-        return { ...c, s, total: overall(s), plan: planFor(c.id, minGb, maxPrice) };
+        const k = cfg.carriers.indexOf(c);
+        const s = places.map((p) => p.s![k]);
+        const tech = places.map((p) => p.tech?.[k]);
+        return { ...c, s, tech, total: overall(s), plan: planFor(c.id, minGb, maxPrice) };
       })
       .sort((a, b) => b.total - a.total);
     const best = nets[0];
@@ -168,12 +225,12 @@ const config = {
           <span class="carrier"><span class="swatch" style="background:${esc(n.color)}"></span>${esc(n.name)}</span>
           <span class="score">${n.total}<small>${esc(T.overall)}</small></span>
         </div>
-        <div class="spots">${places.map((p, i) => `<div class="spot">${meter(n.s[i])}<b>${esc(p.label)}: ${esc(T.levels[level(n.s[i])])}</b><span title="${esc(p.addr)}">${esc(p.addr)}</span></div>`).join("")}</div>
+        <div class="spots">${places.map((p, i) => `<div class="spot">${meter(n.s[i])}<b>${esc(p.label)}: ${esc(n.tech[i] === undefined ? T.levels[level(n.s[i])] : T.tech[n.tech[i]!])}</b><span title="${esc(p.addr)}">${esc(p.addr)}</span></div>`).join("")}</div>
         <div class="net-plan">${n.plan
           ? `${esc(T.plan)}: <strong>${esc(planLabel(n.plan))}</strong>, ${esc(listPrice(n.plan))}, ${esc(gbText(n.plan))}${n.plan.price > maxPrice ? `, ${esc(T.overBudget)}` : ""}`
           : esc(T.noPlan)}</div>
       </div>`;
-    }).join("");
+    }).join("") + (missing.length ? `<div class="net"><div class="spots">${missingHtml}</div></div>` : "");
 
     // Offers: same ranking as above (network score first, then price), within budget first.
     const rank = new Map(nets.map((n) => [n.id, n.total]));

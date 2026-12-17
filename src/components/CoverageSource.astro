@@ -1,0 +1,18 @@
+---
+// Attribution required by the Datenlizenz Deutschland (dl-de/by-2-0):
+// provider, dataset, link to the licence, note that the data were processed.
+import type { Lang } from "../data/markets";
+import type { CoverageMeta } from "../lib/coverage-real";
+import { COVERAGE_TEXT } from "../lib/coverage-text";
+
+interface Props { meta: CoverageMeta; lang: Lang }
+const { meta, lang } = Astro.props;
+const tx = COVERAGE_TEXT[lang];
+---
+<p class="small mute source">
+  <a href={meta.sourceUrl} rel="noopener" target="_blank">{tx.source(meta)}</a>
+  {" "}{tx.licenseLabel}: <a href={meta.licenseUrl} rel="license noopener" target="_blank">{meta.license}</a>.
+</p>
+<style>
+  .source a { color: inherit; }
+</style>

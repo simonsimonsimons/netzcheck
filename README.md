@@ -37,11 +37,36 @@ Einstellungen im Pages-Projekt:
 | `src/data/markets.ts` | Länder, Netze, Städte, Tarife (Marke + Trägernetz) |
 | `src/data/tariffs/de.ts` | Echte Tarife Deutschland mit Quelle und Prüfdatum je Tarif |
 | `src/data/outages.ts` | Störungsstatus je Netz und Stadt (Beispiel) |
-| `src/lib/coverage.ts` | Abdeckungsbewertung (Beispiel) und Gesamtwert |
+| `src/lib/coverage.ts` | Abdeckungsbewertung (Beispiel, Fallback) und Gesamtwert |
+| `src/lib/coverage-real.ts`, `src/lib/grid.mjs` | Echte Abdeckung: Adresse → 100-m-Rasterzelle → Kachel |
+| `scripts/coverage/` | Aufbereitung der Bundesnetzagentur-Daten zu Kacheln |
 | `src/lib/i18n.ts` | Locales (`de-de`, `en-at` …), Texte, übersetzte URL-Segmente |
 | `src/components/Checker.astro` | Standort-Check mit Adress-Autovervollständigung |
 | `src/scripts/autocomplete.ts` | Adresssuche über Photon |
 | `src/pages/` | Statisch erzeugte Seiten |
+
+## Abdeckungsdaten (Deutschland)
+
+Quelle ist das [Mobilfunk-Monitoring der Bundesnetzagentur](https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/start.html) im Gigabit-Grundbuch: Außenversorgung je Netzbetreiber (Telekom, Vodafone, Telefónica/O2, 1&1) und Technologie (2G, 4G, 5G, 5G SA) im 100-m-Raster des BKG (EPSG:3035), halbjährlich aktualisiert. Lizenz: [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Die Quellenangabe mit Datenstand, Lizenzlink und dem Hinweis „Eigene Aufbereitung“ steht neben jeder Abdeckungsanzeige (`CoverageSource.astro`).
+
+**Wie die Adressabfrage funktioniert:** Beim Deploy lädt `scripts/coverage/build-de.mjs` die CSV (ca. 100 MB ZIP) und schneidet das Raster in 10 × 10 km große Kacheln (`public/coverage/de/<x>-<y>.bin`, je 10.000 Zellen, gzip, wenige KB). Im Browser wird die Adresse (Koordinaten kommen schon aus der Photon-Suche) ins Raster umgerechnet und nur die eine Kachel geladen. Vorteile: bleibt eine rein statische Seite ohne Server, Datenbank oder Kosten; die Adresse verlässt den Browser nicht (DSGVO); Antwort in Millisekunden vom Cloudflare-CDN. Eine Cloudflare-Function mit R2/D1 wäre erst nötig, wenn die Daten zu groß für statische Dateien werden (Grenze bei Pages: 20.000 Dateien, Deutschland braucht rund 4.000 Kacheln).
+
+Bewertung je Adresse: 5G = 90, 4G = 70, nur 2G = 30, nichts = 0; 70 % zählt die Zelle der Adresse, 30 % das Umfeld von 500 × 500 m (gleicht Ungenauigkeit beim Geocoding aus). Stadtseiten zeigen Durchschnitt und 5G-/4G-Flächenanteil im Umkreis von 3 km um das Zentrum (`src/data/city-geo.json`).
+
+| Befehl | Wirkung |
+| --- | --- |
+| `npm run build` | baut Daten nur auf Cloudflare Pages (`CF_PAGES=1`) oder mit `COVERAGE_BUILD=1`, sonst Beispieldaten |
+| `npm run coverage` | lädt die Daten (Cache in `.cache/coverage/`) und erzeugt Kacheln |
+| `npm run coverage -- --inspect` | zeigt Kopfzeile und erste Zeilen der CSV |
+| `npm run coverage:test` | prüft Umrechnung und Einlesen mit Testdaten |
+
+Schlägt der Download auf dem Produktions-Build (`main`) fehl, bricht der Build ab und die vorige Version bleibt online. Auf Vorschau-Builds läuft die Seite mit Beispieldaten weiter und sagt das.
+
+**Neuer Datenstand (zweimal im Jahr):** Link „Mobilfunkdaten“ auf der [Download-Seite](https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/Downloads/start.html) kopieren und `url` sowie `stand` in `scripts/coverage/sources.json` ändern.
+
+**Spaltenaufbau:** Das Skript erkennt Zellen-ID (`100mN…E…` oder `CRS3035RES100mN…E…`) bzw. x/y-Koordinaten sowie Betreiber/Technologie als Spalten (`telekom_5g`) oder Zeilen (`betreiber`, `technologie`). Passt nichts, mit `--inspect` ansehen und `scripts/coverage/schema-de.json` anlegen, z. B. `{"id": "GITTER_ID", "wide": {"T_5G": ["telekom", "g5"]}}` oder `{"x": "X", "y": "Y", "operator": "Betreiber", "technology": "Technik"}`.
+
+Österreich und die Schweiz nutzen weiterhin Beispieldaten.
 
 ## SEO
 
@@ -63,7 +88,7 @@ Deutschland: in `src/data/tariffs/de.ts` Preis, GB oder Laufzeit ändern, `sourc
 
 ## Nächste Schritte
 
-1. **Echte Abdeckungsdaten:** Adresse → Koordinaten (liegen schon im Autocomplete vor) → Abdeckung je Netz. Quellen prüfen: Mobilfunk-Monitoring der Bundesnetzagentur (DE), RTR (AT), BAKOM (CH), Netzkarten der Betreiber.
+1. **Abdeckungsdaten AT/CH:** Deutschland nutzt amtliche Daten (siehe oben). Für Österreich Betreiber-Open-Data und RTR-Netztest (CC BY 4.0), für die Schweiz BAKOM prüfen.
 2. **Echte Tarife und Affiliate:** Erlösmodell ist Affiliate-Provision. Bei Partnerprogrammen anmelden (z. B. über AWIN oder financeAds, die viele Mobilfunkmarken führen, oder direkt bei Marken wie fraenk/congstar) und die Deeplinks in `affiliateUrl` je Tarif eintragen. `offerUrl()` hängt eine SubID an (Seite, Netz, Stadt, Position), damit sichtbar wird, welche Störungsseiten Umsatz bringen. Bis ein Link freigegeben ist, führt der Button zur Websuche nach dem Tarif. Links tragen `rel="sponsored"`, und neben jeder Tarifliste steht der Anzeigenhinweis (Kennzeichnungspflicht).
 3. **Echte Störungen:** Nutzermeldungen speichern (anonym, rate-limitiert) plus Statusseiten der Netze. Seiten alle paar Minuten neu bauen oder auf On-Demand-Rendering mit Cache umstellen.
 4. **Search Console:** Domain in der Google Search Console bestätigen und `sitemap-index.xml` einreichen.

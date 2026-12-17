@@ -3,3 +3,8 @@ dist/
 .astro/
 .env
 .DS_Store
+
+# Real coverage data, rebuilt on deploy (scripts/coverage)
+.cache/
+public/coverage/
+src/data/generated/
