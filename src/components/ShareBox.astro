@@ -1,0 +1,124 @@
+---
+// Share panel under a result. The checker (or family mode) fires a
+// "netzcheck:result" event with the current result; this box turns it into
+// a link and a card image. Nothing is uploaded: the image is drawn in the browser.
+import { t, type Locale } from "../lib/i18n";
+import { ts } from "../lib/i18n-share";
+
+interface Props { locale: Locale; defaultTitle?: string }
+const { locale, defaultTitle } = Astro.props;
+const d = t(locale);
+const s = ts(locale);
+const cfg = {
+  locale,
+  defaultTitle: defaultTitle ?? s.shareTitleDefault,
+  text: {
+    copied: s.copied, best: s.cardBest, of100: s.of100, footer: s.cardFooter, levels: d.levels,
+    shareText: s.shareText("{title}", "{sum}"),
+  },
+};
+---
+<section class="band sharebox" data-share={JSON.stringify(cfg)} hidden>
+  <div class="wrap share-grid">
+    <div>
+      <h2>{s.shareH}</h2>
+      <p class="lede">{s.shareLede}</p>
+      <div class="panel share-form">
+        <label for="shareTitle">{s.shareTitle}</label>
+        <input type="text" id="shareTitle" maxlength="60" placeholder={s.shareTitlePh} />
+        <label class="check"><input type="checkbox" id="shareAddr" /> {s.shareWithAddr}</label>
+        <div class="share-actions">
+          <button type="button" class="btn" id="shareNative">{s.shareBtn}</button>
+          <a class="btn quiet" id="shareWa" href="#" target="_blank" rel="noopener">{s.whatsapp}</a>
+          <button type="button" class="btn quiet" id="shareCopy">{s.copyLink}</button>
+          <a class="btn quiet" id="shareImg" href="#" download="netzcheck.png">{s.saveImage}</a>
+        </div>
+        <p class="small mute" id="shareStatus" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+    <img id="sharePreview" alt="" width="540" height="540" />
+  </div>
+</section>
+
+<style>
+  .share-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: clamp(24px, 4vw, 56px); align-items: start; }
+  @media (max-width: 900px) { .share-grid { grid-template-columns: minmax(0, 1fr); } }
+  .share-form { display: grid; gap: 10px; }
+  .share-form label { font-weight: 700; font-size: 15px; }
+  .share-form input[type="text"] { width: 100%; min-height: 48px; border: 2px solid var(--rule); border-radius: var(--r-s); padding: 10px 12px; background: var(--white); color: var(--ink); }
+  .share-form .check { font-weight: 400; display: flex; gap: 10px; align-items: center; min-height: 44px; }
+  .share-form .check input { width: 20px; height: 20px; accent-color: var(--blue); }
+  .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .share-actions .quiet { color: var(--ink); }
+  #sharePreview { width: 100%; height: auto; border-radius: var(--r-m); box-shadow: 0 12px 32px rgb(13 20 48 / 0.18); }
+</style>
+
+<script>
+  import { renderCard, shareUrl, shortAddress, summary, type ShareSnapshot } from "../lib/share";
+
+  const box = document.querySelector<HTMLElement>(".sharebox[data-share]");
+  if (box) {
+    const cfg = JSON.parse(box.dataset.share!) as { locale: string; defaultTitle: string; text: Record<string, any> };
+    const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
+    const titleEl = $<HTMLInputElement>("shareTitle");
+    const addrEl = $<HTMLInputElement>("shareAddr");
+    const status = $("shareStatus");
+    const img = $<HTMLImageElement>("sharePreview");
+    const imgLink = $<HTMLAnchorElement>("shareImg");
+    const wa = $<HTMLAnchorElement>("shareWa");
+    let snap: Omit<ShareSnapshot, "title"> | null = null;
+    let blob: Blob | null = null;
+    let objUrl = "";
+    let drawId = 0;
+
+    const full = (): ShareSnapshot => ({ ...snap!, title: titleEl.value.trim() || cfg.defaultTitle });
+    const link = () => shareUrl(location.origin, cfg.locale, full(), addrEl.checked);
+    const text = () => cfg.text.shareText.replace("{title}", full().title).replace("{sum}", summary(full()));
+
+    async function redraw() {
+      if (!snap) return;
+      const id = ++drawId;
+      wa.href = `https://wa.me/?text=${encodeURIComponent(`${text()}\n${link()}`)}`;
+      const s = full();
+      s.places = s.places.map((p) => ({ ...p, addr: addrEl.checked && p.addr ? shortAddress(p.addr) : undefined }));
+      const b = await renderCard(s, { best: cfg.text.best, of100: cfg.text.of100, footer: cfg.text.footer, levels: cfg.text.levels });
+      if (id !== drawId) return;
+      blob = b;
+      if (objUrl) URL.revokeObjectURL(objUrl);
+      objUrl = URL.createObjectURL(b);
+      img.src = objUrl;
+      imgLink.href = objUrl;
+    }
+
+    let timer: number | undefined;
+    const soon = () => { clearTimeout(timer); timer = window.setTimeout(redraw, 250); };
+    titleEl.addEventListener("input", soon);
+    addrEl.addEventListener("change", redraw);
+
+    const take = (detail: Omit<ShareSnapshot, "title"> | null | undefined) => {
+      snap = detail && detail.places.length ? detail : null;
+      box.hidden = !snap;
+      if (snap) soon();
+    };
+    document.addEventListener("netzcheck:result", (e) => take((e as CustomEvent).detail));
+    take((window as any).netzcheckResult);
+
+    async function copy() {
+      try { await navigator.clipboard.writeText(link()); status.textContent = cfg.text.copied; }
+      catch { prompt("", link()); }
+    }
+    $("shareCopy").addEventListener("click", copy);
+    $("shareNative").addEventListener("click", async () => {
+      const url = link();
+      const file = blob ? new File([blob], "netzcheck.png", { type: "image/png" }) : null;
+      try {
+        // Image plus text: WhatsApp drops the url field when files are attached, so the link goes into the text.
+        if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: `${text()}\n${url}` });
+        else if (navigator.share) await navigator.share({ title: full().title, text: text(), url });
+        else await copy();
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") await copy();
+      }
+    });
+  }
+</script>
