@@ -4,6 +4,7 @@ import Base from "../../../../layouts/Base.astro";
 import PlanCard from "../../../../components/PlanCard.astro";
 import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../../lib/i18n";
 import { cityScore, level } from "../../../../lib/coverage";
+import { formatDate } from "../../../../data/markets";
 
 export function getStaticPaths() {
   return LOCALES.flatMap((locale) => {
@@ -17,7 +18,7 @@ export function getStaticPaths() {
 
 const { kind, id } = Astro.props;
 const locale = Astro.params.locale as Locale;
-const { market } = parseLocale(locale);
+const { lang, market } = parseLocale(locale);
 const d = t(locale);
 
 const city = market.cities.find((c) => c.slug === id);
@@ -41,7 +42,7 @@ const jsonLd = kind === "plans"
       itemListElement: plans.map((p, i) => ({
         "@type": "ListItem", position: i + 1,
         item: { "@type": "Product", name: `${p.brand} ${p.name}`, brand: p.brand,
-          offers: { "@type": "Offer", price: p.price.toFixed(2), priceCurrency: market.currency } },
+          offers: { "@type": "Offer", price: (p.listPrice ?? p.price).toFixed(2), priceCurrency: market.currency } },
       })),
     }]
   : [];
@@ -74,7 +75,7 @@ const jsonLd = kind === "plans"
       <ol class="offers" style="margin-top:20px">
         {plans.map((p, i) => <PlanCard plan={p} market={market} locale={locale} pick={i === 0} subId={`${locale}-${kind}-${id}-${i + 1}`} />)}
       </ol>
-      <p class="mute small" style="margin-top:16px">{d.adNote}</p>
+      <p class="mute small" style="margin-top:16px">{d.adNote}{market.plansChecked && ` ${d.pricesChecked(formatDate(market.plansChecked, lang))}`}</p>
     </div>
   </section>
 </Base>
