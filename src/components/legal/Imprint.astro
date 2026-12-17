@@ -1,0 +1,62 @@
+---
+import type { Lang } from "../../data/markets";
+import { OPERATOR as o } from "../../data/operator";
+import F from "./Field.astro";
+const { lang } = Astro.props as { lang: Lang };
+---
+{lang === "de" ? (
+  <div class="prose">
+    <h2>Angaben gemäß § 5 DDG</h2>
+    <p>
+      <F value={o.name} /><br />
+      <F value={o.street} /><br />
+      <F value={o.postcode} /> <F value={o.city} /><br />
+      {o.country.de}
+    </p>
+    <h2>Kontakt</h2>
+    <p>
+      E-Mail: <F value={o.email} />
+      {o.phone && <><br />Telefon: <F value={o.phone} /></>}
+    </p>
+    <p class="small mute">Diese E-Mail-Adresse ist auch die zentrale Kontaktstelle nach Art. 11 und 12 der Verordnung (EU) 2022/2065 (Digital Services Act) für Behörden und Nutzer. Wir kommunizieren auf Deutsch und Englisch.</p>
+    {o.vatId && <><h2>Umsatzsteuer-ID</h2><p>Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: <F value={o.vatId} /></p></>}
+    <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+    <p><F value={o.name} />, Anschrift wie oben</p>
+    <h2>Offenlegung nach § 25 Mediengesetz (Österreich)</h2>
+    <p>Medieninhaber: <F value={o.name} />, <F value={o.city} />. Grundlegende Richtung: Information über Netzabdeckung, Netzstörungen und Handytarife in Deutschland, Österreich und der Schweiz.</p>
+    <h2>Werbung und Provisionen</h2>
+    <p>Links zu Tarifen sind Werbung (Affiliate-Links). Schließt du darüber einen Vertrag ab, erhalten wir eine Provision vom Anbieter oder einem Partnernetzwerk. Der Preis für dich ändert sich dadurch nicht. Die Reihenfolge der Tarife richtet sich nach Netzqualität an deinen Orten und Preis, nicht nach der Höhe der Provision.</p>
+    <h2>Haftung für Inhalte</h2>
+    <p>Abdeckungswerte, Störungsmeldungen und Tarife stellen wir sorgfältig zusammen, sie können aber unvollständig oder veraltet sein. Maßgeblich sind die Angaben des jeweiligen Anbieters beim Vertragsabschluss. Für Inhalte verlinkter fremder Websites sind deren Betreiber verantwortlich. Werden uns Rechtsverletzungen bekannt, entfernen wir die betreffenden Inhalte oder Links umgehend.</p>
+    <h2>Verbraucherstreitbeilegung</h2>
+    <p>Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
+    <h2>Marken</h2>
+    <p>Genannte Marken und Netznamen gehören ihren jeweiligen Inhabern. Netzcheck ist mit keinem Netzbetreiber oder Anbieter verbunden.</p>
+  </div>
+) : (
+  <div class="prose">
+    <p class="small mute">This imprint is required by German law. The German version is legally binding.</p>
+    <h2>Provider (Section 5 DDG)</h2>
+    <p>
+      <F value={o.name} /><br />
+      <F value={o.street} /><br />
+      <F value={o.postcode} /> <F value={o.city} /><br />
+      {o.country.en}
+    </p>
+    <h2>Contact</h2>
+    <p>
+      Email: <F value={o.email} />
+      {o.phone && <><br />Phone: <F value={o.phone} /></>}
+    </p>
+    <p class="small mute">This email address is also the single point of contact under Articles 11 and 12 of Regulation (EU) 2022/2065 (Digital Services Act) for authorities and users. We communicate in German and English.</p>
+    {o.vatId && <><h2>VAT ID</h2><p><F value={o.vatId} /></p></>}
+    <h2>Responsible for content (Section 18(2) MStV)</h2>
+    <p><F value={o.name} />, address as above</p>
+    <h2>Advertising and commissions</h2>
+    <p>Links to plans are advertising (affiliate links). If you sign up through one, we receive a commission from the provider or a partner network. Your price stays the same. Plans are ordered by network quality at your places and by price, not by commission.</p>
+    <h2>Liability</h2>
+    <p>We compile coverage values, outage reports and plans with care, but they may be incomplete or out of date. The provider's terms at signup are what counts. Operators of linked websites are responsible for their content. If we learn of an infringement, we remove the content or link promptly.</p>
+    <h2>Consumer dispute resolution</h2>
+    <p>We are neither willing nor obliged to take part in dispute resolution proceedings before a consumer arbitration board.</p>
+  </div>
+)}

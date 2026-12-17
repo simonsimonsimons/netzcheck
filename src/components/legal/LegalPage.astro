@@ -1,0 +1,21 @@
+---
+// Shared shell for imprint and privacy pages. They exist once per language
+// (same text for every country), are linked from every footer and kept out of the index.
+import Base from "../../layouts/Base.astro";
+import { parseLocale, path, sameLang, t, type Locale } from "../../lib/i18n";
+import Imprint from "./Imprint.astro";
+import Privacy from "./Privacy.astro";
+
+const { locale, kind } = Astro.props as { locale: Locale; kind: "imprint" | "privacy" };
+const { lang } = parseLocale(locale);
+const d = t(locale);
+const title = `${d[kind]} | Netzcheck`;
+---
+<Base locale={locale} title={title} description={title} altPath={path[kind]} alternates={sameLang(lang)} noindex>
+  <section class="band">
+    <div class="wrap">
+      <h1>{kind === "imprint" ? d.imprint : lang === "de" ? "Datenschutzerklärung" : "Privacy policy"}</h1>
+      {kind === "imprint" ? <Imprint lang={lang} /> : <Privacy lang={lang} />}
+    </div>
+  </section>
+</Base>

@@ -23,6 +23,8 @@ export const SEG = {
   outage: { de: "stoerung", en: "outage" },
   coverage: { de: "netzabdeckung", en: "coverage" },
   plans: { de: "tarife", en: "plans" },
+  imprint: { de: "impressum", en: "imprint" },
+  privacy: { de: "datenschutz", en: "privacy" },
 } as const;
 
 export const path = {
@@ -32,7 +34,12 @@ export const path = {
     `/${loc}/${SEG.outage[parseLocale(loc).lang]}/${carrier}/${city}/`,
   coverage: (loc: Locale, city: string) => `/${loc}/${SEG.coverage[parseLocale(loc).lang]}/${city}/`,
   plans: (loc: Locale, carrier: string) => `/${loc}/${SEG.plans[parseLocale(loc).lang]}/${carrier}/`,
+  imprint: (loc: Locale) => `/${loc}/${SEG.imprint[parseLocale(loc).lang]}/`,
+  privacy: (loc: Locale) => `/${loc}/${SEG.privacy[parseLocale(loc).lang]}/`,
 };
+
+/** Locales of one language, e.g. all German ones. Legal pages exist per language. */
+export const sameLang = (lang: Lang) => LOCALES.filter((l) => l.startsWith(lang));
 
 /** Locales of the same country, used for hreflang alternates. */
 export const sameCountry = (loc: Locale) => LOCALES.filter((l) => l.endsWith(loc.slice(-2)));
@@ -104,6 +111,8 @@ const de = {
   plansNav: "Tarife nach Netz",
   allOutagesNav: "Störungen nach Netz und Stadt",
   footer: "Netzcheck ist unabhängig und nicht mit den genannten Netzbetreibern verbunden.",
+  imprint: "Impressum",
+  privacy: "Datenschutz",
   langName: "Deutsch",
   toOffer: "Zum Angebot",
   recommended: "Unsere Empfehlung für deine Orte",
@@ -186,6 +195,8 @@ const en: Dict = {
   plansNav: "Plans by network",
   allOutagesNav: "Outages by network and city",
   footer: "Netzcheck is independent and not affiliated with the carriers named.",
+  imprint: "Imprint",
+  privacy: "Privacy",
   langName: "English",
   toOffer: "View offer",
   recommended: "Our pick for your places",
