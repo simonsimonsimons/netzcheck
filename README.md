@@ -75,6 +75,20 @@ Schlägt der Download auf dem Produktions-Build (`main`) fehl, bricht der Build 
 
 Österreich und die Schweiz nutzen weiterhin Beispieldaten.
 
+## Funklöcher auf Strecken (Pendler, Bahn, Autobahn)
+
+Seiten wie `/de-de/funkloecher/ice-hamburg-berlin/` (englisch `/en-de/dead-zones/…`) zeigen je Netz, wie viel der Strecke 4G/5G hat, ein Empfangsband entlang der Strecke, die längsten Funklöcher (ab 500 m ohne 4G/5G) und Tarife im besten Netz. Übersicht: `/de-de/funkloecher/`.
+
+- **Strecken festlegen:** `src/data/routes/de.json`, je Strecke Halte in Fahrtrichtung `[Name, lat, lon, Stadt-Slug oder null]`, `kind` `rail` oder `road`. Eine neue Strecke dort eintragen genügt.
+- **Auswertung:** `scripts/routes/build-routes.mjs` läuft im Build direkt nach den Abdeckungskacheln, tastet die Strecke alle 100 m ab und schreibt `src/data/generated/routes-de.json`. Ohne Kacheln (lokal, CI) zeigen die Seiten Beispielwerte und sagen das. Der Schritt bricht den Build nie ab.
+- **Streckenverlauf:** über [BRouter](https://brouter.de) aus OpenStreetMap-Daten geroutet (Profil `rail` bzw. `car-fast`), Namensnennung „© OpenStreetMap-Mitwirkende (ODbL)“ steht auf jeder Seite. Vorrang hat `scripts/routes/geometry-de.json`, falls eingecheckt: einmal `npm run routes:fetch` auf einem Rechner mit Internet ausführen und die Datei committen, dann fragt der Deploy BRouter nicht mehr ab. Schlägt alles fehl, nimmt das Skript gerade Linien zwischen den Halten und die Seite nennt den Verlauf vereinfacht.
+
+| Befehl | Wirkung |
+| --- | --- |
+| `npm run routes` | Auswertung aus vorhandenen Kacheln (`--no-fetch`: offline) |
+| `npm run routes:fetch` | Streckenverläufe holen und in `scripts/routes/geometry-de.json` speichern |
+| `npm run routes:test` | prüft Abtastung und Funkloch-Erkennung |
+
 ## SEO
 
 Alle Seiten werden statisch vorgerendert (175 Seiten im Moment):
