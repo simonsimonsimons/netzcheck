@@ -136,6 +136,15 @@ Läuft als Cloudflare Pages Functions (`functions/`) mit der D1-Datenbank `funkl
 
 Deutschland: in `src/data/tariffs/de.ts` Preis, GB oder Laufzeit ändern, `source` auf die geprüfte Seite setzen und `TARIFFS_DE_CHECKED` auf das Prüfdatum. Das Datum steht als „Preise geprüft am …“ unter jeder Tarifliste. Aktionspreise: `price` ist der Startpreis, `priceAfter` der Preis danach. Prepaid mit 4-Wochen-Abrechnung bekommt `billing: "4weeks"`, Sortierung und Budget rechnen dann mit 13/12 des Preises. „Zum Angebot“ führt auf `url` (Tarifseite des Anbieters). Partnerlinks kommen in `affiliateUrl`, haben Vorrang und bekommen über `offerUrl()` die SubID. Mindestens alle 4 Wochen prüfen, Aktionen enden oft zum Monatswechsel.
 
+Familientarife (Zusatz-, Plus- und Partnerkarten): `src/data/tariffs/family-de.ts`, gleiche Regeln mit Quelle und Prüfdatum. Der Hauptvertrag kommt aus `de.ts`, `mains` nennt die erlaubten Tarifnamen. Für Österreich und die Schweiz gibt es noch keine Familienangebote; dort rechnet der Familienmodus mit einem Einzelvertrag pro Person.
+
+## Teilen und Familienmodus
+
+- **Ergebnis teilen:** Unter jedem Ergebnis erzeugt `ShareBox.astro` im Browser ein Bild (1080 × 1080) und einen Link `/<locale>/r/?t=…&s=…#…`. Im Query stehen nur Überschrift und ein Wert pro Netz, die Orte stehen im `#`-Teil, den Browser nie an den Server schicken. Gespeichert wird nichts. Hausnummern werden weggelassen, Straßen nur auf Wunsch mitgesendet.
+- **Link-Vorschau:** `functions/[locale]/r/index.js` ist eine Cloudflare Pages Function, die für geteilte Links Titel und Beschreibung umschreibt („Unsere WG: Telekom 92, O2 41“). Pages erkennt den Ordner `functions/` automatisch. Lokal testen: `npm run build && npx wrangler pages dev dist`.
+- **Vorschaubilder:** `public/og/*.png`, erzeugt mit `node scripts/og/render.mjs` (braucht Playwright mit Chromium).
+- **Familienmodus:** `/de-de/familie/`, `/en-de/family/`. Gemeinsames Zuhause plus Arbeits- oder Schulort je Person, Kinderkarten, Datenvolumen pro Person. „Familie einladen“ teilt einen Link, der den Stand im `#`-Teil trägt; jede Person ergänzt ihren Ort und schickt den Link zurück.
+
 ## Nächste Schritte
 
 1. **Abdeckungsdaten AT/CH:** Deutschland nutzt amtliche Daten (siehe oben). Für Österreich Betreiber-Open-Data und RTR-Netztest (CC BY 4.0), für die Schweiz BAKOM prüfen.
