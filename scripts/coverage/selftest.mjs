@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { TECH, TILE, locate, techAt, toLaea, toUtm32 } from "../../src/lib/grid.mjs";
-import { cityCounts, cityStats, convert, detectSchema, estimateOperators } from "./build-de.mjs";
+import { cityCounts, cityStats, convert, detectSchema, estimateOperators, TileSet } from "./build-de.mjs";
+import { buildAtlas, cellReader, eachCell, parseDistricts } from "./atlas-de.mjs";
 
 // EPSG reference point (IOGP guidance note 7-2): 50°N 5°E.
 const ref = toLaea(50, 5);
@@ -97,4 +98,70 @@ const stats = cityStats(set, 52.52, 13.405, 100, undefined, "EPSG:25832");
 assert.ok(stats.telekom.any > 0 && stats["1und1"].any === 0, "city stats");
 assert.equal(TILE, 10000);
 console.log("ok  city stats", JSON.stringify(stats.telekom));
+
+// ---------- Funkloch-Atlas ----------
+{
+  // A 1 km x 1 km square district with a 200 m x 200 m hole, on a grid boundary.
+  const x0 = 4500000, y0 = 3000000;
+  const sq = (x, y, w) => [[x, y], [x + w, y], [x + w, y + w], [x, y + w], [x, y]];
+  let n = 0;
+  eachCell([sq(x0, y0, 1000), sq(x0 + 400, y0 + 400, 200)], () => n++);
+  assert.equal(n, 100 - 4, "scanline fill with hole");
+
+  // Same district as WFS GeoJSON, once northing-first (EPSG:3035 axis order), once in WGS84.
+  const feature = (ags, gen, bez, coords) => ({ type: "Feature", properties: { AGS: ags, GEN: gen, BEZ: bez, GF: 4 }, geometry: { type: "MultiPolygon", coordinates: [[coords]] } });
+  const neFirst = sq(x0, y0, 1000).map(([e, nn]) => [nn, e]);
+  const ds = parseDistricts({ features: [
+    feature("09162", "München", "Kreisfreie Stadt", neFirst),
+    feature("09184", "München", "Landkreis", sq(x0 + 1000, y0, 1000)),
+    { type: "Feature", properties: { AGS: "09184", GF: 2 }, geometry: { type: "Polygon", coordinates: [sq(0, 0, 1)] } },
+  ] });
+  assert.deepEqual(ds.map((d) => [d.slug, d.name, d.land]), [["muenchen", "München", "Bayern"], ["landkreis-muenchen", "Landkreis München", "Bayern"]], "district names");
+  assert.deepEqual(ds[0].rings[0][1], [x0 + 1000, y0], "axis order detected");
+  // UTM32 metres (Bundesnetzagentur grid), northing first.
+  const utm = parseDistricts({ features: [feature("11000", "Berlin", "Kreisfreie Stadt", [[5820000, 390000], [5820000, 391000], [5821000, 391000], [5820000, 390000]])] }, "EPSG:25832");
+  assert.deepEqual(utm[0].rings[0][1], [391000, 5820000], "UTM axis order detected");
+  const deg = parseDistricts({ features: [feature("11000", "Berlin", "Kreisfreie Stadt", [[13.3, 52.5], [13.5, 52.5], [13.5, 52.6], [13.3, 52.5]])] });
+  assert.ok(Math.abs(deg[0].rings[0][0][0] - toLaea(52.5, 13.3).e) < 0.01, "degrees projected");
+
+  // Official counts: 4G slot (bits 3..5) and 5G slot (bits 6..8). Left half: 2 networks with 4G,
+  // top row of the right half 1 network with 5G, right half below the top row: only 2G from one network.
+  const counts = new TileSet();
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {
+    const e = x0 + i * 100 + 50, nn = y0 + j * 100 + 50;
+    counts.touch(e, nn);
+    if (i < 5) counts.add(e, nn, 1, 2);
+    if (i >= 5 && j === 9) counts.add(e, nn, 2, 1);
+    if (i >= 5 && j < 9) counts.add(e, nn, 0, 1);
+  }
+  const { json, csv } = buildAtlas(counts, ds, { read: cellReader("counts"), stand: "2026-06", year: 2026 });
+  const city = json.districts.find((d) => d.slug === "muenchen");
+  const land = json.districts.find((d) => d.slug === "landkreis-muenchen");
+  assert.equal(city.km2, 1);
+  assert.equal(city.white, 45, "no 4G anywhere: right half minus top row");
+  assert.equal(city.dead, 0, "every cell has some signal");
+  assert.equal(city.multi, 50);
+  assert.equal(city.single, 5, "top row right half: one 5G network");
+  assert.equal(city.g5, 5);
+  // Per cell (3 - networks with 4G) / 3, averaged: 50 cells at 1/3, 5 at 2/3, 45 at 1.
+  assert.equal(city.index, Math.round(1000 * (50 / 3 + 5 * 2 / 3 + 45) / 100) / 10);
+  assert.equal(land.index, 100);
+  assert.equal(land.dead, 100);
+  assert.deepEqual(json.districts.map((d) => d.rank), [1, 2]);
+  assert.equal(json.districts[0].slug, "landkreis-muenchen", "most dead spots ranks first");
+  assert.match(csv.split("\n")[1], /^1;09184;Landkreis München;Bayern;1;100;100;100;0;0;0;0$/);
+
+  // Per-operator tiles give the same figures.
+  const ops = new TileSet();
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {
+    const e = x0 + i * 100 + 50, nn = y0 + j * 100 + 50;
+    if (i < 5) { ops.add(e, nn, 0, TECH.g4); ops.add(e, nn, 1, TECH.g4); }
+    if (i >= 5 && j === 9) ops.add(e, nn, 2, TECH.g5);
+    if (i >= 5 && j < 9) ops.add(e, nn, 0, TECH.g2);
+  }
+  const viaOps = buildAtlas(ops, ds, { read: cellReader("operators", 4), stand: "2026-06", year: 2026 }).json.districts.find((d) => d.slug === "muenchen");
+  assert.deepEqual({ ...viaOps, rank: 0 }, { ...city, rank: 0 }, "operator tiles count the same");
+  console.log("ok  funkloch-atlas", JSON.stringify({ index: city.index, white: city.white }));
+}
+
 console.log("all coverage checks passed");

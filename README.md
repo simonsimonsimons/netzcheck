@@ -60,6 +60,12 @@ Quelle ist das [Mobilfunk-Monitoring der Bundesnetzagentur](https://gigabitgrund
 
 Bewertung je Adresse: 5G = 90, 4G = 70, nur 2G = 30, nichts = 0; 70 % zählt die Zelle der Adresse, 30 % das Umfeld von 500 × 500 m (gleicht Ungenauigkeit beim Geocoding aus). Stadtseiten zeigen Durchschnitt und 5G-/4G-Flächenanteil im Umkreis von 3 km um das Zentrum (`src/data/city-geo.json`).
 
+### Funkloch-Atlas
+
+Aus denselben Rasterdaten rechnet `scripts/coverage/atlas-de.mjs` im Lauf der Action „Abdeckungsdaten aktualisieren“ eine Rangliste aller Landkreise und kreisfreien Städte. Genutzt werden nur die amtlichen Netz-Zahlen je Zelle, nicht die Schätzung je Betreiber: Funkloch-Anteil (auf wie viel Fläche eines der drei großen Netze im Schnitt kein 4G hat), Fläche ohne jedes 4G („weiße Flecken“), ganz ohne Empfang, mit nur einem oder mit mehreren 4G-Netzen, mit 5G. Kreisgrenzen kommen als GeoJSON in EPSG:3035 vom [BKG-Dienst VG250](https://gdk.gdi-de.org/geonetwork/srv/api/records/cfbe95dc-81b9-4704-a61c-d71070d15fd3) (dl-de/by-2-0, Quellenangabe „© BKG (Jahr) dl-de/by-2-0“ auf den Seiten). Jede 100-m-Zelle zählt zu dem Kreis, in dem ihr Mittelpunkt liegt.
+
+Ausgabe (von der Action mit committet): `src/data/generated/atlas-de.json` für `/de-de/funkloch-atlas/` und `/de-de/funkloch-atlas/<kreis>/` (englisch `/en-de/dead-zone-atlas/`) sowie `public/atlas/funkloch-atlas-de.csv` als Download für Redaktionen. Ist der BKG-Dienst nicht erreichbar, bleibt der zuletzt committete Atlas stehen; ohne Atlas-Datei gibt es weder Atlas-Seiten noch Menüpunkt.
+
 | Befehl | Wirkung |
 | --- | --- |
 | `npm run coverage` | lädt die Daten (Cache in `.cache/coverage/`) und erzeugt Kacheln lokal |

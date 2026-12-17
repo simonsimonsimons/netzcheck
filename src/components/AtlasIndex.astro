@@ -1,0 +1,137 @@
+---
+// Funkloch-Atlas overview: all districts ranked by dead-spot share.
+// /de-de/funkloch-atlas/, /en-de/dead-zone-atlas/
+import Base from "../layouts/Base.astro";
+import CoverageSource from "./CoverageSource.astro";
+import { atlasCsv, type Atlas } from "../lib/atlas";
+import { ATLAS_TEXT } from "../lib/atlas-text";
+import { coverageMeta } from "../lib/coverage-real";
+import { networksMeta } from "../lib/coverage-networks";
+import { parseLocale, path, sameCountry, type Locale } from "../lib/i18n";
+
+interface Props { locale: Locale; atlas: Atlas }
+const { locale, atlas } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const a = ATLAS_TEXT[lang];
+const meta = networksMeta(market.code) ?? coverageMeta(market.code);
+const rows = atlas.districts;
+const totalKm2 = rows.reduce((s, r) => s + r.km2, 0);
+const nationwide = rows.reduce((s, r) => s + r.index * r.km2, 0) / totalKm2;
+const laender = [...new Set(rows.map((r) => r.land))].filter(Boolean).sort((x, y) => x.localeCompare(y, "de"));
+const worst = rows[0], best = rows.at(-1)!;
+// Bars relative to the worst district, so differences stay visible.
+const maxIndex = Math.max(worst.index, 1);
+const site = Astro.site!;
+const jsonLd = [{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  name: a.indexH1(atlas.year),
+  description: a.indexDesc(rows.length),
+  url: new URL(path.atlas(locale), site).href,
+  inLanguage: lang,
+  spatialCoverage: market.name[lang],
+  license: meta?.licenseUrl,
+  isBasedOn: [meta?.sourceUrl, atlas.boundary.infoUrl].filter(Boolean),
+  distribution: [{ "@type": "DataDownload", encodingFormat: "text/csv", contentUrl: new URL(atlasCsv(market.code), site).href }],
+}];
+---
+<Base locale={locale} title={a.indexTitle(atlas.year)} description={a.indexDesc(rows.length)} altPath={path.atlas} alternates={sameCountry(locale)} jsonLd={jsonLd}>
+  <section class="band field">
+    <div class="wrap">
+      <h1>{a.indexH1(atlas.year)}</h1>
+      <p class="lede">{a.indexLede}</p>
+      <div class="tiles">
+        <a class="panel tile" href={path.atlasDistrict(locale, worst.slug)}>
+          <span class="small mute">{a.worst}</span><b>{worst.name}</b><span class="big">{a.pct(worst.index)}</span>
+        </a>
+        <a class="panel tile" href={path.atlasDistrict(locale, best.slug)}>
+          <span class="small mute">{a.best}</span><b>{best.name}</b><span class="big">{a.pct(best.index)}</span>
+        </a>
+        <div class="panel tile">
+          <span class="small mute">{a.nationwide}</span><b>{market.name[lang]}</b><span class="big">{a.pct(Math.round(nationwide * 10) / 10)}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <label class="filter">{a.filterLand}
+        <select id="land">
+          <option value="">{a.allLaender}</option>
+          {laender.map((l) => <option value={l}>{l}</option>)}
+        </select>
+      </label>
+      <div class="scroll">
+        <table class="atlas">
+          <thead>
+            <tr>
+              <th scope="col" class="num">{a.thRank}</th>
+              <th scope="col">{a.thDistrict}</th>
+              <th scope="col" class="land">{a.thLand}</th>
+              <th scope="col" class="num">{a.thIndex}</th>
+              <th scope="col" class="num net">{a.thWhite}</th>
+              <th scope="col" class="num net">{a.thDead}</th>
+              <th scope="col" class="num net">{a.thAvg}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr data-land={r.land}>
+                <td class="num">{r.rank}</td>
+                <th scope="row"><a href={path.atlasDistrict(locale, r.slug)}>{r.name}</a></th>
+                <td class="land">{r.land}</td>
+                <td class="num"><span class="bar" style={`--w:${Math.round((100 * r.index) / maxIndex)}%`}></span>{a.pct(r.index)}</td>
+                <td class="num net">{a.pct(r.white)}</td>
+                <td class="num net">{a.pct(r.dead)}</td>
+                <td class="num net">{a.nets(r.avg)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div class="notes">
+        <div>
+          <h2>{a.method}</h2>
+          <p class="mute">{a.methodText(totalKm2)}</p>
+          {meta && <CoverageSource meta={meta} lang={lang} />}
+          <p class="small mute"><a href={atlas.boundary.infoUrl} rel="noopener" target="_blank">{a.boundary(atlas.boundary.name[lang], atlas.boundary.attribution)}</a> <a href={atlas.boundary.licenseUrl} rel="license noopener" target="_blank">{atlas.boundary.license}</a>.</p>
+        </div>
+        <div>
+          <h2>{a.press}</h2>
+          <p class="mute">{a.pressText}</p>
+          <a class="btn" href={atlasCsv(market.code)} download>{a.csv}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .tile { display: grid; gap: 4px; text-decoration: none; }
+  .field a.tile { color: var(--ink); }
+  a.tile:hover b { text-decoration: underline; }
+  .tile b { font-size: 18px; }
+  .tile .big { font: 800 40px/1 var(--display); font-stretch: 100%; }
+  .filter { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; margin-bottom: 16px; }
+  .filter select { min-height: 44px; border: 2px solid var(--rule); border-radius: var(--r-s); padding: 6px 10px; background: var(--white); color: var(--ink); }
+  .scroll { overflow-x: auto; border-top: 2px solid var(--ink); }
+  .atlas { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .atlas th, .atlas td { padding: 10px 12px; border-bottom: 1px solid var(--rule); text-align: start; white-space: nowrap; }
+  .atlas thead th { font-size: 14px; color: var(--mute); font-weight: 700; position: sticky; top: 0; background: var(--paper); }
+  .atlas tbody th { font-weight: 700; }
+  .atlas .num { text-align: end; }
+  .atlas .bar { display: inline-block; width: 60px; height: 8px; margin-inline-end: 10px; border-radius: 4px; vertical-align: middle;
+    background: linear-gradient(90deg, var(--weak) var(--w), var(--rule) var(--w)); }
+  .atlas tr[hidden] { display: none; }
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px; margin-top: 48px; }
+  .notes h2 { margin-bottom: 12px; }
+  @media (max-width: 720px) { .atlas .land, .atlas .net { display: none; } }
+</style>
+<script>
+  const sel = document.getElementById("land") as HTMLSelectElement;
+  sel.addEventListener("change", () => {
+    document.querySelectorAll<HTMLTableRowElement>(".atlas tbody tr").forEach((tr) => {
+      tr.hidden = Boolean(sel.value) && tr.dataset.land !== sel.value;
+    });
+  });
+</script>

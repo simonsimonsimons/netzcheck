@@ -1,0 +1,120 @@
+---
+// One district in the Funkloch-Atlas: /de-de/funkloch-atlas/landkreis-muenchen/
+// Built to rank for "Funkloch <Kreis>" and lead to the address check or a second SIM.
+// Only official network counts are shown; no claim about which operator is best here.
+import Base from "../layouts/Base.astro";
+import CoverageSource from "./CoverageSource.astro";
+import PlanCard from "./PlanCard.astro";
+import { type Atlas, type AtlasDistrict } from "../lib/atlas";
+import { ATLAS_TEXT } from "../lib/atlas-text";
+import { networksMeta } from "../lib/coverage-networks";
+import { coverageMeta } from "../lib/coverage-real";
+import { parseLocale, path, sameCountry, t, type Locale } from "../lib/i18n";
+import { formatDate, type Plan } from "../data/markets";
+
+interface Props { locale: Locale; atlas: Atlas; district: AtlasDistrict }
+const { locale, atlas, district: dist } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const a = ATLAS_TEXT[lang];
+const d = t(locale);
+const source = networksMeta(market.code) ?? coverageMeta(market.code);
+const of = atlas.districts.length;
+
+// Bars: share of the area, worst figures in the weak colour.
+const figures = [
+  { label: a.fIndex, v: dist.index, bad: true },
+  { label: a.fWhite, v: dist.white, bad: true },
+  { label: a.fDead, v: dist.dead, bad: true },
+  { label: a.fSingle, v: dist.single, bad: false },
+  { label: a.fMulti, v: dist.multi, bad: false },
+  { label: a.fG5, v: dist.g5, bad: false },
+];
+
+// Second SIM: cheapest monthly plan on each network.
+const dualPlans = market.carriers
+  .map((c) => market.plans.filter((p) => p.carrier === c.id).sort((x, y) => (x.termMonths > 1 ? 1 : 0) - (y.termMonths > 1 ? 1 : 0) || x.price - y.price)[0])
+  .filter((p): p is Plan => Boolean(p))
+  .sort((x, y) => x.price - y.price);
+
+const neighbours = atlas.districts.filter((x) => x.land === dist.land && x.slug !== dist.slug).sort((x, y) => x.name.localeCompare(y.name, "de"));
+const faq = a.faq(dist.name, a.pct(dist.white), a.pct(dist.index), dist.rank, of);
+const site = Astro.site!;
+const url = new URL(path.atlasDistrict(locale, dist.slug), site).href;
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map(([q, ans]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: ans } })),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Netzcheck", item: new URL(path.home(locale), site).href },
+      { "@type": "ListItem", position: 2, name: a.indexH1(atlas.year), item: new URL(path.atlas(locale), site).href },
+      { "@type": "ListItem", position: 3, name: dist.name, item: url },
+    ],
+  },
+];
+---
+<Base locale={locale} title={a.districtTitle(dist.name)} description={a.districtDesc(dist.name, a.pct(dist.white), a.pct(dist.index))}
+  altPath={(l) => path.atlasDistrict(l, dist.slug)} alternates={sameCountry(locale)} jsonLd={jsonLd}>
+  <section class="band field">
+    <div class="wrap split">
+      <div>
+        <p class="small crumbs"><a href={path.atlas(locale)}>{a.indexH1(atlas.year)}</a></p>
+        <h1>{a.districtH1(dist.name)}</h1>
+        <p class="lede">{a.rankLine(dist.rank, of)}. {a.areaLine(dist.land, dist.km2)}.</p>
+        <p class="lede">{a.checkLine}</p>
+        <a class="btn" href={path.home(locale)}>{d.checkCta}</a>
+      </div>
+      <div class="panel">
+        <h2 class="figs-h">{a.figures}</h2>
+        {figures.map((f) => (
+          <div class="fig">
+            <span>{f.label}</span>
+            <b>{a.pct(f.v)}</b>
+            <span class:list={["bar", { bad: f.bad }]} style={`--w:${Math.min(100, f.v)}%`} aria-hidden="true"></span>
+          </div>
+        ))}
+        {source && <CoverageSource meta={source} lang={lang} />}
+      </div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <h2>{a.dualTitle}</h2>
+      <p class="lede">{a.dualText(a.pct(dist.multi), a.pct(dist.single))}</p>
+      <h3>{a.dualPlans}</h3>
+      <ol class="offers" style="margin-top:16px">
+        {dualPlans.map((p) => <PlanCard plan={p} market={market} locale={locale} subId={`${locale}-atlas-zweitsim-${p.carrier}`} />)}
+      </ol>
+      <p class="mute small" style="margin-top:16px">{d.adNote}{market.plansChecked && ` ${d.pricesChecked(formatDate(market.plansChecked, lang))}`}</p>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <h2>{d.faq}</h2>
+      {faq.map(([q, ans]) => <details class="faq"><summary>{q}</summary><p>{ans}</p></details>)}
+      {neighbours.length > 0 && (
+        <>
+          <h2 style="margin-top:40px">{a.sameLand(dist.land)}</h2>
+          <ul class="links">
+            {neighbours.map((x) => <li><a href={path.atlasDistrict(locale, x.slug)}>{x.name}</a></li>)}
+          </ul>
+        </>
+      )}
+      <p style="margin-top:24px"><a href={path.atlas(locale)}>{a.toAtlas}</a></p>
+    </div>
+  </section>
+</Base>
+<style>
+  .crumbs { margin: 0 0 12px; }
+  .figs-h { font-size: 20px; margin-bottom: 8px; }
+  .fig { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .fig b { font-variant-numeric: tabular-nums; }
+  .fig .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--good) var(--w), var(--rule) var(--w)); }
+  .fig .bar.bad { background: linear-gradient(90deg, var(--weak) var(--w), var(--rule) var(--w)); }
+  .links { list-style: none; padding: 0; margin: 16px 0 0; columns: 3 220px; }
+  .links li { padding: 4px 0; break-inside: avoid; }
+</style>

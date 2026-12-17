@@ -7,6 +7,8 @@ import Notify from "../../components/Notify.astro";
 import { LOCALES, parseLocale, path, t, type Locale } from "../../lib/i18n";
 import { MOVE_TEXT, movePath } from "../../lib/move-text";
 import { ROUTE_TEXT, routePath, routeTitle, routesOf } from "../../lib/routes";
+import { atlasFor } from "../../lib/atlas";
+import { ATLAS_TEXT } from "../../lib/atlas-text";
 
 export function getStaticPaths() {
   return LOCALES.map((locale) => ({ params: { locale } }));
@@ -18,6 +20,8 @@ const d = t(locale);
 const s = ts(locale);
 const country = market.name[lang];
 const routes = routesOf(market.code);
+// Funkloch-Atlas: the 12 districts with the most dead spots, when the data build produced it.
+const atlas = atlasFor(market.code);
 const jsonLd = [
   {
     "@context": "https://schema.org",
@@ -67,6 +71,12 @@ const jsonLd = [
         <h2 style="margin-top:40px"><a href={routePath.index(locale)}>{ROUTE_TEXT[lang].nav}</a></h2>
         <ul class="links" style="margin-top:14px">
           {routes.map((r) => <li><a href={routePath.route(locale, r.slug)}>{routeTitle(r)}</a></li>)}
+        </ul>
+      </>}
+      {atlas && <>
+        <h2 style="margin-top:40px"><a href={path.atlas(locale)}>{ATLAS_TEXT[lang].indexH1(atlas.year)}</a></h2>
+        <ul class="links" style="margin-top:14px">
+          {atlas.districts.slice(0, 12).map((x) => <li><a href={path.atlasDistrict(locale, x.slug)}>{x.name}</a></li>)}
         </ul>
       </>}
     </div>

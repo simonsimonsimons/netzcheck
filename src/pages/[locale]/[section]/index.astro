@@ -3,10 +3,21 @@
 import Base from "../../../layouts/Base.astro";
 import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../lib/i18n";
 import { outageStatus } from "../../../data/outages";
+import AtlasIndex from "../../../components/AtlasIndex.astro";
+import { atlasFor } from "../../../lib/atlas";
 
 export function getStaticPaths() {
-  return LOCALES.map((locale) => ({ params: { locale, section: SEG.outage[parseLocale(locale).lang] } }));
+  return LOCALES.flatMap((locale) => {
+    const { lang, country } = parseLocale(locale);
+    const atlas = atlasFor(country);
+    return [
+      { params: { locale, section: SEG.outage[lang] }, props: { atlas: undefined } },
+      ...(atlas ? [{ params: { locale, section: SEG.atlas[lang] }, props: { atlas } }] : []),
+    ];
+  });
 }
+
+const { atlas } = Astro.props;
 
 const locale = Astro.params.locale as Locale;
 const { lang, market } = parseLocale(locale);
@@ -17,7 +28,7 @@ const rows = market.cities
   .sort((a, b) => Number(b.st.active) - Number(a.st.active) || b.st.reports24h - a.st.reports24h);
 const maxReports = Math.max(...rows.map((r) => r.st.reports24h), 1);
 ---
-<Base locale={locale} title={d.outagesTitle(country)} description={d.outagesDesc(country)} altPath={path.outages}>
+{atlas ? <AtlasIndex locale={locale} atlas={atlas} /> : <Base locale={locale} title={d.outagesTitle(country)} description={d.outagesDesc(country)} altPath={path.outages}>
   <section class="band field">
     <div class="wrap">
       <h1>{d.outagesH1(country)}</h1>
@@ -39,7 +50,7 @@ const maxReports = Math.max(...rows.map((r) => r.st.reports24h), 1);
       ))}
     </ol>
   </section>
-</Base>
+</Base>}
 <style>
   .board { list-style: none; padding: 0; border-top: 2px solid var(--ink); }
   .board a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 210px; grid-template-areas: "name load status" "name meta status"; gap: 4px 20px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); text-decoration: none; }

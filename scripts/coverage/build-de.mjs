@@ -34,6 +34,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { buildAtlas, cellReader, loadDistricts } from "./atlas-de.mjs";
 import { BITS, CELL, TECH, TILE, TILE_CELLS, locate, techAt, techScore, tileName, project } from "../../src/lib/grid.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -406,6 +407,32 @@ export function csvLines(file) {
   return createInterface({ input, crlfDelay: Infinity });
 }
 
+/**
+ * Funkloch-Atlas per district, from the official counts (no per-operator estimate).
+ * Optional: if the boundaries cannot be loaded the site simply has no atlas pages.
+ */
+async function writeAtlas(set, schema) {
+  const outJson = join(ROOT, "src/data/generated/atlas-de.json");
+  const outCsv = join(ROOT, "public/atlas/funkloch-atlas-de.csv");
+  try {
+    // Same grid system as the tiles (sources.json "crs"; EPSG:3035 when unset).
+    const districts = await loadDistricts(join(ROOT, ".cache/coverage"), SOURCES.crs ?? "EPSG:3035");
+    if (districts.length < 300) throw new Error(`only ${districts.length} districts in the boundary data`);
+    const { json, csv } = buildAtlas(set, districts, {
+      read: cellReader(schema.kind === "counts" ? "counts" : "operators", OPERATORS.length),
+      stand: SOURCES.stand, year: Number(SOURCES.stand.slice(0, 4)),
+    });
+    mkdirSync(dirname(outJson), { recursive: true });
+    writeFileSync(outJson, JSON.stringify(json));
+    mkdirSync(dirname(outCsv), { recursive: true });
+    writeFileSync(outCsv, csv);
+    console.log(`atlas: ${json.districts.length} districts, most dead spots: ${json.districts[0].name} (${json.districts[0].index} %)`);
+  } catch (e) {
+    // Keep the last committed atlas rather than deleting it.
+    console.warn(`atlas: skipped (${e instanceof Error ? e.message : e})`);
+  }
+}
+
 function writeOutput(set, header, schema, extra = {}) {
   // The count format is a different dataset: per-operator readers must not mistake it for theirs.
   const counts = schema.kind === "counts";
@@ -469,6 +496,7 @@ async function main() {
     const { set, header, schema } = await convert(csvLines(file), override);
     if (!set.cells) throw new Error(`No covered cells found. Columns: ${header.join(" | ")}. Run with --inspect and add scripts/coverage/schema-de.json.`);
     writeOutput(set, header, schema);
+    await writeAtlas(set, schema);
     if (schema.kind === "counts" && SOURCES.estimate) {
       // Per-operator estimate for the network comparison (see estimateOperators).
       const est = estimateOperators(set, SOURCES.estimate.order);
