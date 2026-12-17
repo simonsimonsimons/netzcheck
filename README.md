@@ -62,7 +62,7 @@ Bewertung je Adresse: 5G = 90, 4G = 70, nur 2G = 30, nichts = 0; 70 % zählt die
 
 | Befehl | Wirkung |
 | --- | --- |
-| `npm run build` | baut Daten nur auf Cloudflare Pages (`CF_PAGES=1`) oder mit `COVERAGE_BUILD=1`, sonst Beispieldaten |
+| `npm run build` | baut echte Daten nur mit `COVERAGE_BUILD=1`, sonst Beispieldaten. Auf Cloudflare Pages ist das aus, weil der Schritt dort am 17.12.2026 nicht fertig wurde und alle folgenden Deploys blockierte. |
 | `npm run coverage` | lädt die Daten (Cache in `.cache/coverage/`) und erzeugt Kacheln |
 | `npm run coverage -- --inspect` | zeigt Kopfzeile und erste Zeilen der CSV |
 | `npm run coverage:test` | prüft Umrechnung und Einlesen mit Testdaten |
