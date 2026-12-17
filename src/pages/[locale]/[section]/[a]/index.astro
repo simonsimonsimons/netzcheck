@@ -70,8 +70,9 @@ const jsonLd = kind === "plans"
     <div class="wrap">
       <h2>{kind === "coverage" ? `${d.plan}: ${nets[0].c.name}` : d.plansH1(net!.name)}</h2>
       <div class="cards" style="margin-top:20px">
-        {plans.map((p, i) => <PlanCard plan={p} market={market} locale={locale} highlight={i === 0} />)}
+        {plans.map((p, i) => <PlanCard plan={p} market={market} locale={locale} highlight={i === 0} subId={`${locale}-${kind}-${id}-${i + 1}`} />)}
       </div>
+      <p class="mute small" style="margin-top:16px">{d.adNote}</p>
     </div>
   </section>
 </Base>

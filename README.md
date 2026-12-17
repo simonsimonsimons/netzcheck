@@ -44,7 +44,7 @@ Neues Land: Markt in `markets.ts` ergänzen und Locales in `i18n.ts` eintragen. 
 ## Nächste Schritte
 
 1. **Echte Abdeckungsdaten:** Adresse → Koordinaten (liegen schon im Autocomplete vor) → Abdeckung je Netz. Quellen prüfen: Mobilfunk-Monitoring der Bundesnetzagentur (DE), RTR (AT), BAKOM (CH), Netzkarten der Betreiber.
-2. **Echte Tarife:** Affiliate-/Tarif-Feed anbinden, Provision als Erlösmodell.
+2. **Echte Tarife und Affiliate:** Erlösmodell ist Affiliate-Provision. Bei Partnerprogrammen anmelden (z. B. über AWIN oder financeAds, die viele Mobilfunkmarken führen, oder direkt bei Marken wie fraenk/congstar) und die Deeplinks in `affiliateUrl` je Tarif eintragen. `offerUrl()` hängt eine SubID an (Seite, Netz, Stadt, Position), damit sichtbar wird, welche Störungsseiten Umsatz bringen. Bis ein Link freigegeben ist, führt der Button zur Websuche nach dem Tarif. Links tragen `rel="sponsored"`, und neben jeder Tarifliste steht der Anzeigenhinweis (Kennzeichnungspflicht).
 3. **Echte Störungen:** Nutzermeldungen speichern (anonym, rate-limitiert) plus Statusseiten der Netze. Seiten alle paar Minuten neu bauen oder auf On-Demand-Rendering mit Cache umstellen.
 4. **Hosting:** z. B. Netlify, Vercel oder Cloudflare Pages.
 5. **Datenschutz:** Schriften und Geocoder für den Live-Betrieb selbst hosten bzw. vertraglich absichern (DSGVO), Impressum und Datenschutzerklärung ergänzen.

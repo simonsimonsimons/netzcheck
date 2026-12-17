@@ -16,7 +16,7 @@ const config = {
   text: {
     net: d.net, overall: d.overall, plan: d.plan, bestNet: d.bestNet, weakAt: d.weakAt, noWeak: d.noWeak,
     empty: d.empty, levels: d.levels, perMonth: d.perMonth, unlimited: d.unlimited, noPlan: d.noPlan,
-    overBudget: d.overBudget, onNet: d.onNet, term: d.term, months: d.months, none: d.none, places,
+    overBudget: d.overBudget, onNet: d.onNet, term: d.term, months: d.months, none: d.none, places, toOffer: d.toOffer,
   },
 };
 ---
@@ -52,6 +52,7 @@ const config = {
   <div class="wrap">
     <h2>{d.plan}</h2>
     <div class="cards" id="plans" style="margin-top:20px"></div>
+    <p class="mute small" style="margin-top:16px">{d.adNote}</p>
   </div>
 </section>
 
@@ -89,7 +90,7 @@ const config = {
 <script>
   import { sampleScore, level, overall } from "../lib/coverage";
   import { attachAutocomplete } from "../scripts/autocomplete";
-  import type { Plan, Carrier } from "../data/markets";
+  import { offerUrl, type Plan, type Carrier } from "../data/markets";
 
   const form = document.getElementById("checker") as HTMLFormElement;
   const cfg = JSON.parse(form.dataset.config!) as {
@@ -169,6 +170,7 @@ const config = {
         <span class="sc">${esc(T.onNet)} ${esc(c.name)}</span>
         <span class="price">${esc(money(p.price))} <small>${esc(T.perMonth)}</small></span>
         <ul><li>${p.gb ? p.gb + " GB" : esc(T.unlimited)}</li><li>${esc(T.term)}: ${p.termMonths > 1 ? p.termMonths + " " + esc(T.months) : esc(T.none)}</li><li>${esc(T.overall)}: ${rank.get(p.carrier)}/100</li></ul>
+        <a class="btn" href="${esc(offerUrl(p, `${cfg.lang}-${cfg.country}-check-${i + 1}`))}" rel="sponsored nofollow noopener" target="_blank">${esc(T.toOffer)}</a>
       </article>`;
     }).join("") : `<p>${esc(T.noPlan)}</p>`;
   }

@@ -19,6 +19,8 @@ export interface Plan {
   price: number; // per month, local currency
   termMonths: number; // 1 = monthly cancellable
   fiveG: boolean;
+  /** Affiliate deep link from the partner network. Unset until the program is approved. */
+  affiliateUrl?: string;
 }
 
 export interface City {
@@ -136,6 +138,18 @@ export function carrier(market: Market, id: string): Carrier {
 /** Cheapest plan per carrier, used as "alternative" on outage pages. */
 export function cheapestPlan(market: Market, carrierId: string): Plan | undefined {
   return market.plans.filter((x) => x.carrier === carrierId).sort((a, b) => a.price - b.price)[0];
+}
+
+/**
+ * Outbound link for a plan with tracking: subId says which page and position
+ * produced the click, so revenue can be attributed to SEO pages (e.g. outage pages).
+ * Without an approved affiliate link it falls back to the brand search, so the button never dead-ends.
+ */
+export function offerUrl(plan: Plan, subId: string): string {
+  const base = plan.affiliateUrl ?? `https://www.google.com/search?q=${encodeURIComponent(`${plan.brand} ${plan.name}`)}`;
+  const u = new URL(base);
+  if (plan.affiliateUrl) u.searchParams.set("subid", subId.slice(0, 100));
+  return u.href;
 }
 
 export function formatPrice(value: number, currency: Market["currency"], lang: Lang): string {

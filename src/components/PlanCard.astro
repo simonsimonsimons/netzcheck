@@ -1,9 +1,9 @@
 ---
-import { carrier, formatPrice, type Market, type Plan } from "../data/markets";
+import { carrier, formatPrice, offerUrl, type Market, type Plan } from "../data/markets";
 import { t, type Locale } from "../lib/i18n";
 
-interface Props { plan: Plan; market: Market; locale: Locale; highlight?: boolean }
-const { plan, market, locale, highlight = false } = Astro.props;
+interface Props { plan: Plan; market: Market; locale: Locale; highlight?: boolean; subId: string }
+const { plan, market, locale, highlight = false, subId } = Astro.props;
 const d = t(locale);
 const c = carrier(market, plan.carrier);
 const lang = locale.startsWith("de") ? "de" : "en";
@@ -17,4 +17,5 @@ const lang = locale.startsWith("de") ? "de" : "en";
     <li>{d.term}: {plan.termMonths > 1 ? `${plan.termMonths} ${d.months}` : d.none}</li>
     {plan.fiveG && <li>5G</li>}
   </ul>
+  <a class="btn" href={offerUrl(plan, subId)} rel="sponsored nofollow noopener" target="_blank">{d.toOffer}</a>
 </article>

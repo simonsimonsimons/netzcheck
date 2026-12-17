@@ -105,6 +105,8 @@ const de = {
   allOutagesNav: "Störungen nach Netz und Stadt",
   footer: "Netzcheck ist unabhängig und nicht mit den genannten Netzbetreibern verbunden.",
   langName: "Deutsch",
+  toOffer: "Zum Angebot",
+  adNote: "Anzeige: Wir erhalten eine Provision, wenn du über diese Links einen Vertrag abschließt. Für dich ändert sich der Preis nicht. Die Reihenfolge richtet sich nach Netzqualität und Preis, nicht nach Provision.",
 };
 
 type Dict = typeof de;
@@ -176,6 +178,8 @@ const en: Dict = {
   allOutagesNav: "Outages by network and city",
   footer: "Netzcheck is independent and not affiliated with the carriers named.",
   langName: "English",
+  toOffer: "View offer",
+  adNote: "Advertising: we earn a commission if you sign up through these links. Your price stays the same. The order is based on network quality and price, not commission.",
 };
 
 export const DICT: Record<Lang, Dict> = { de, en };
