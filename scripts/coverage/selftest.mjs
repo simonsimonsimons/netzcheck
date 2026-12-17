@@ -112,6 +112,9 @@ console.log("ok  city stats", JSON.stringify(stats.telekom));
   ] });
   assert.deepEqual(ds.map((d) => [d.slug, d.name, d.land]), [["muenchen", "München", "Bayern"], ["landkreis-muenchen", "Landkreis München", "Bayern"]], "district names");
   assert.deepEqual(ds[0].rings[0][1], [x0 + 1000, y0], "axis order detected");
+  // UTM32 metres (Bundesnetzagentur grid), northing first.
+  const utm = parseDistricts({ features: [feature("11000", "Berlin", "Kreisfreie Stadt", [[5820000, 390000], [5820000, 391000], [5821000, 391000], [5820000, 390000]])] }, "EPSG:25832");
+  assert.deepEqual(utm[0].rings[0][1], [391000, 5820000], "UTM axis order detected");
   const deg = parseDistricts({ features: [feature("11000", "Berlin", "Kreisfreie Stadt", [[13.3, 52.5], [13.5, 52.5], [13.5, 52.6], [13.3, 52.5]])] });
   assert.ok(Math.abs(deg[0].rings[0][0][0] - toLaea(52.5, 13.3).e) < 0.01, "degrees projected");
 

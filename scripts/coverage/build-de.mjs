@@ -415,7 +415,8 @@ async function writeAtlas(set, schema) {
   const outJson = join(ROOT, "src/data/generated/atlas-de.json");
   const outCsv = join(ROOT, "public/atlas/funkloch-atlas-de.csv");
   try {
-    const districts = await loadDistricts(join(ROOT, ".cache/coverage"));
+    // Same grid system as the tiles (sources.json "crs"; EPSG:3035 when unset).
+    const districts = await loadDistricts(join(ROOT, ".cache/coverage"), SOURCES.crs ?? "EPSG:3035");
     if (districts.length < 300) throw new Error(`only ${districts.length} districts in the boundary data`);
     const { json, csv } = buildAtlas(set, districts, {
       read: cellReader(schema.kind === "counts" ? "counts" : "operators", OPERATORS.length),

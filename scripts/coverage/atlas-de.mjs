@@ -2,18 +2,21 @@
 // from the same 100 m grid the address check uses.
 //
 // District boundaries: BKG Verwaltungsgebiete 1:250 000 (VG250), fetched once per
-// build from the BKG web feature service as GeoJSON in EPSG:3035, the grid's own
-// projection. Licence dl-de/by-2-0, attribution "© BKG (year) dl-de/by-2-0".
+// build from the BKG web feature service as GeoJSON in the grid's own projection
+// (sources.json "crs": EPSG:25832 for the Bundesnetzagentur grid, EPSG:3035 before).
+// Licence dl-de/by-2-0, attribution "© BKG (year) dl-de/by-2-0".
 //
 // Every 100 m cell whose centre lies inside a district's land area counts once.
 // A cell without any entry in the coverage data counts as "no signal".
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CELL, TECH, TILE_CELLS, techAt, toLaea } from "../../src/lib/grid.mjs";
+import * as grid from "../../src/lib/grid.mjs";
+
+const { CELL, TECH, TILE_CELLS, techAt } = grid;
 
 export const BOUNDARY_SOURCE = {
-  url: "https://sgx.geodatenzentrum.de/wfs_vg250?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=vg250:vg250_krs&OUTPUTFORMAT=application/json&SRSNAME=EPSG:3035",
+  url: (crs) => `https://sgx.geodatenzentrum.de/wfs_vg250?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=vg250:vg250_krs&OUTPUTFORMAT=application/json&SRSNAME=${crs}`,
   name: { de: "BKG, Verwaltungsgebiete 1:250 000 (VG250)", en: "BKG, administrative areas 1:250,000 (VG250)" },
   infoUrl: "https://gdk.gdi-de.org/geonetwork/srv/api/records/cfbe95dc-81b9-4704-a61c-d71070d15fd3",
   license: "dl-de/by-2-0",
@@ -33,12 +36,21 @@ export const slugify = (s) =>
 
 const CITY_BEZ = /kreisfreie stadt|stadtkreis/i;
 
+/** Lat/lon to the grid system; grid.mjs gains `project` with the UTM grid, toLaea before. */
+function projector(crs) {
+  if (typeof grid.project === "function") return (lat, lon) => grid.project(crs, lat, lon);
+  if (crs === "EPSG:3035") return grid.toLaea;
+  throw new Error(`No projection for ${crs}`);
+}
+
 /**
- * Reads district features (GeoJSON) into plain rings in EPSG:3035 metres.
+ * Reads district features (GeoJSON) into plain rings in the grid's metres.
  * Accepts either axis order and WGS84 degrees, since WFS servers differ there.
  * @param {any} geojson
+ * @param {string} [crs] grid system, "EPSG:25832" or "EPSG:3035"
  */
-export function parseDistricts(geojson) {
+export function parseDistricts(geojson, crs = "EPSG:3035") {
+  const toMetres = metresIn(crs);
   const byAgs = new Map();
   for (const f of geojson.features ?? []) {
     const p = Object.fromEntries(Object.entries(f.properties ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
@@ -68,15 +80,21 @@ export function parseDistricts(geojson) {
   return list;
 }
 
-/** One coordinate pair to EPSG:3035 [e, n], whatever the server sent. */
-function toMetres([a, b]) {
-  if (Math.abs(a) < 180 && Math.abs(b) < 180) {
-    // Degrees: Germany has lon 5..16, lat 47..56.
-    const { e, n } = a < 30 ? toLaea(b, a) : toLaea(a, b);
-    return [e, n];
-  }
-  // Metres: in Germany easting is 4.0..4.7 M and northing 2.6..3.6 M, so the order shows.
-  return a > 3.8e6 ? [a, b] : [b, a];
+/** Converter of one coordinate pair to [e, n] in the grid system, whatever the server sent. */
+function metresIn(crs) {
+  let proj; // only needed for degrees
+  return ([a, b]) => {
+    if (Math.abs(a) < 180 && Math.abs(b) < 180) {
+      // Degrees: Germany has lon 5..16, lat 47..56.
+      proj ??= projector(crs);
+      const { e, n } = a < 30 ? proj(b, a) : proj(a, b);
+      return [e, n];
+    }
+    // Metres: the ranges in Germany do not overlap, so the axis order shows.
+    // EPSG:3035 easting 4.0..4.7 M, northing 2.6..3.6 M; EPSG:25832 easting 0.2..1.0 M, northing 5.2..6.2 M.
+    if (crs === "EPSG:3035") return a > 3.8e6 ? [a, b] : [b, a];
+    return a < b ? [a, b] : [b, a];
+  };
 }
 
 /**
@@ -187,16 +205,16 @@ export function districtStats(set, rings, read) {
 }
 
 /** Downloads (or reuses) the district boundaries. */
-export async function loadDistricts(cacheDir) {
+export async function loadDistricts(cacheDir, crs = "EPSG:3035") {
   mkdirSync(cacheDir, { recursive: true });
-  const file = join(cacheDir, "vg250_krs_3035.json");
+  const file = join(cacheDir, `vg250_krs_${crs.replace(/\D/g, "")}.json`);
   if (!existsSync(file)) {
-    console.log("atlas: downloading district boundaries (BKG VG250)");
-    const res = await fetch(BOUNDARY_SOURCE.url, { headers: { "user-agent": "netzcheck-coverage-build" } });
+    console.log(`atlas: downloading district boundaries (BKG VG250, ${crs})`);
+    const res = await fetch(BOUNDARY_SOURCE.url(crs), { headers: { "user-agent": "netzcheck-coverage-build" } });
     if (!res.ok) throw new Error(`District boundaries: HTTP ${res.status}`);
     writeFileSync(file, await res.text());
   }
-  return parseDistricts(JSON.parse(readFileSync(file, "utf8")));
+  return parseDistricts(JSON.parse(readFileSync(file, "utf8")), crs);
 }
 
 /**
