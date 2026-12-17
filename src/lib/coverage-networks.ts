@@ -3,7 +3,7 @@
 // Built by scripts/coverage/build-de.mjs into public/coverage/de-netze/ when the published
 // file has this format. Kept apart from coverage-real.ts, which holds per-operator data.
 import type { CoverageMeta } from "./coverage-real";
-import { TILE_CELLS, locate, techAt, tileName, toLaea } from "./grid.mjs";
+import { TILE_CELLS, locate, project, techAt, tileName } from "./grid.mjs";
 
 export interface NetworksMeta extends Omit<CoverageMeta, "operators" | "cities"> {
   kind: "counts";
@@ -38,7 +38,7 @@ function loadTile(url: string): Promise<DataView | null> {
 
 /** Network counts at a point, or undefined outside the data. */
 export async function networksAt(country: string, lat: number, lon: number): Promise<NetworkCounts | undefined> {
-  const { e, n } = toLaea(lat, lon);
+  const { e, n } = project(networksMeta(country)?.crs, lat, lon);
   const p = locate(e, n);
   const view = await loadTile(`/coverage/${country.toLowerCase()}-netze/${tileName(p.tx, p.ty)}`);
   if (!view || view.byteLength < TILE_CELLS * TILE_CELLS * 2) return undefined;

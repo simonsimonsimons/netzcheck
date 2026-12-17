@@ -22,11 +22,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
-import { TECH, TILE_CELLS, locate, techAt, techScore, tileName, toLaea } from "../../src/lib/grid.mjs";
+import { TECH, TILE_CELLS, locate, techAt, techScore, tileName, project } from "../../src/lib/grid.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SOURCES = JSON.parse(readFileSync(join(ROOT, "scripts/coverage/sources.json"), "utf8")).DE;
 const OPERATORS = SOURCES.operators;
+// Points in the grid system of the German tiles (EPSG:25832, metric like LAEA).
+const toGrid = (lat, lon) => project(SOURCES.crs, lat, lon);
 const ROUTES = JSON.parse(readFileSync(join(ROOT, "src/data/routes/de.json"), "utf8")).routes;
 const TILE_DIR = join(ROOT, "public/coverage/de");
 const STORED = join(ROOT, "scripts/routes/geometry-de.json");
@@ -50,16 +52,16 @@ const stopsKey = (route) => `${route.kind}:${route.stops.map(([, lat, lon]) => `
 
 const dist = (a, b) => Math.hypot(a.e - b.e, a.n - b.n);
 
-/** Length of a polyline of [lat, lon] in metres (in EPSG:3035, which is equal-area and close to true at this scale). */
+/** Length of a polyline of [lat, lon] in metres (in the tile grid system, metric and close to true at this scale). */
 export function lineLength(coords) {
   let len = 0;
-  for (let i = 1; i < coords.length; i++) len += dist(toLaea(...coords[i - 1]), toLaea(...coords[i]));
+  for (let i = 1; i < coords.length; i++) len += dist(toGrid(...coords[i - 1]), toGrid(...coords[i]));
   return len;
 }
 
-/** Points every `step` metres along a polyline of [lat, lon], in EPSG:3035 metres. */
+/** Points every `step` metres along a polyline of [lat, lon], in grid metres. */
 export function sampleLine(coords, step = STEP) {
-  const pts = coords.map(([lat, lon]) => toLaea(lat, lon));
+  const pts = coords.map(([lat, lon]) => toGrid(lat, lon));
   const out = [pts[0]];
   let carry = 0; // distance walked since the last sample
   for (let i = 1; i < pts.length; i++) {
@@ -82,9 +84,9 @@ export function plausible(route, coords) {
   const direct = lineLength(route.stops.map(([, lat, lon]) => [lat, lon]));
   const len = lineLength(coords);
   if (len < direct * 0.95 || len > direct * 1.8) return false;
-  const pts = coords.map(([lat, lon]) => toLaea(lat, lon));
+  const pts = coords.map(([lat, lon]) => toGrid(lat, lon));
   return route.stops.every(([, lat, lon]) => {
-    const s = toLaea(lat, lon);
+    const s = toGrid(lat, lon);
     return pts.some((p) => dist(p, s) < 3000);
   });
 }
@@ -241,7 +243,7 @@ async function main() {
     const routes = {};
     for (const route of ROUTES) {
       const c = await course(route, { online, stored });
-      const stops = route.stops.map(([name, lat, lon]) => ({ name, ...toLaea(lat, lon) }));
+      const stops = route.stops.map(([name, lat, lon]) => ({ name, ...toGrid(lat, lon) }));
       routes[route.slug] = { ...analyse(sampleLine(c.coords), cellAt, stops), course: c.source };
       console.log(`routes: ${route.slug}: ${routes[route.slug].km} km (${c.source})`);
     }
