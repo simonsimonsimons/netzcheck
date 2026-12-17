@@ -1,0 +1,176 @@
+{
+ "stand": "2026-06",
+ "source": {
+  "de": "Bundesnetzagentur, Gigabit-Grundbuch, Mobilfunk-Monitoring",
+  "en": "Bundesnetzagentur (Federal Network Agency), Gigabit-Grundbuch, mobile coverage monitoring"
+ },
+ "sourceUrl": "https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/start.html",
+ "license": "Datenlizenz Deutschland – Namensnennung – Version 2.0",
+ "licenseUrl": "https://www.govdata.de/dl-de/by-2-0",
+ "kind": "counts",
+ "slots": [
+  "g2",
+  "g4",
+  "g5",
+  "g5sa"
+ ],
+ "networks": 4,
+ "tile": 10000,
+ "cell": 100,
+ "tiles": 3870,
+ "cityRadius": 3000,
+ "cities": {
+  "berlin": {
+   "g2": {
+    "some": 0,
+    "all": 0
+   },
+   "g4": {
+    "some": 0,
+    "all": 0
+   },
+   "g5": {
+    "some": 0,
+    "all": 0
+   },
+   "g5sa": {
+    "some": 0,
+    "all": 0
+   },
+   "none": 100
+  },
+  "hamburg": {
+   "g2": {
+    "some": 0,
+    "all": 0
+   },
+   "g4": {
+    "some": 0,
+    "all": 0
+   },
+   "g5": {
+    "some": 0,
+    "all": 0
+   },
+   "g5sa": {
+    "some": 0,
+    "all": 0
+   },
+   "none": 100
+  },
+  "muenchen": {
+   "g2": {
+    "some": 0,
+    "all": 0
+   },
+   "g4": {
+    "some": 0,
+    "all": 0
+   },
+   "g5": {
+    "some": 0,
+    "all": 0
+   },
+   "g5sa": {
+    "some": 0,
+    "all": 0
+   },
+   "none": 100
+  },
+  "koeln": {
+   "g2": {
+    "some": 0,
+    "all": 0
+   },
+   "g4": {
+    "some": 0,
+    "all": 0
+   },
+   "g5": {
+    "some": 0,
+    "all": 0
+   },
+   "g5sa": {
+    "some": 0,
+    "all": 0
+   },
+   "none": 100
+  },
+  "frankfurt": {
+   "g2": {
+    "some": 0,
+    "all": 0
+   },
+   "g4": {
+    "some": 0,
+    "all": 0
+   },
+   "g5": {
+    "some": 0,
+    "all": 0
+   },
+   "g5sa": {
+    "some": 0,
+    "all": 0
+   },
+   "none": 100
+  },
+  "stuttgart": {
+   "g2": {
+    "some": 0,
+    "all": 0
+   },
+   "g4": {
+    "some": 0,
+    "all": 0
+   },
+   "g5": {
+    "some": 0,
+    "all": 0
+   },
+   "g5sa": {
+    "some": 0,
+    "all": 0
+   },
+   "none": 100
+  },
+  "duesseldorf": {
+   "g2": {
+    "some": 0,
+    "all": 0
+   },
+   "g4": {
+    "some": 0,
+    "all": 0
+   },
+   "g5": {
+    "some": 0,
+    "all": 0
+   },
+   "g5sa": {
+    "some": 0,
+    "all": 0
+   },
+   "none": 100
+  },
+  "leipzig": {
+   "g2": {
+    "some": 0,
+    "all": 0
+   },
+   "g4": {
+    "some": 0,
+    "all": 0
+   },
+   "g5": {
+    "some": 0,
+    "all": 0
+   },
+   "g5sa": {
+    "some": 0,
+    "all": 0
+   },
+   "none": 100
+  }
+ }
+}
