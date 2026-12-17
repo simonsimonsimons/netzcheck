@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { TECH, TILE, locate, techAt, toLaea } from "../../src/lib/grid.mjs";
-import { cityStats, convert, detectSchema } from "./build-de.mjs";
+import { cityStats, convert, detectSchema, TileSet } from "./build-de.mjs";
+import { buildAtlas, eachCell, parseDistricts } from "./atlas-de.mjs";
 
 // EPSG reference point (IOGP guidance note 7-2): 50°N 5°E.
 const ref = toLaea(50, 5);
@@ -67,4 +68,51 @@ const stats = cityStats(set, 52.52, 13.405, 100);
 assert.ok(stats.telekom.any > 0 && stats["1und1"].any === 0, "city stats");
 assert.equal(TILE, 10000);
 console.log("ok  city stats", JSON.stringify(stats.telekom));
+
+// ---------- Funkloch-Atlas ----------
+{
+  // A 1 km x 1 km square district with a 200 m x 200 m hole, on a grid boundary.
+  const x0 = 4500000, y0 = 3000000;
+  const sq = (x, y, w) => [[x, y], [x + w, y], [x + w, y + w], [x, y + w], [x, y]];
+  let n = 0;
+  eachCell([sq(x0, y0, 1000), sq(x0 + 400, y0 + 400, 200)], () => n++);
+  assert.equal(n, 100 - 4, "scanline fill with hole");
+
+  // Same district as WFS GeoJSON, once northing-first (EPSG:3035 axis order), once in WGS84.
+  const feature = (ags, gen, bez, coords) => ({ type: "Feature", properties: { AGS: ags, GEN: gen, BEZ: bez, GF: 4 }, geometry: { type: "MultiPolygon", coordinates: [[coords]] } });
+  const neFirst = sq(x0, y0, 1000).map(([e, nn]) => [nn, e]);
+  const ds = parseDistricts({ features: [
+    feature("09162", "München", "Kreisfreie Stadt", neFirst),
+    feature("09184", "München", "Landkreis", sq(x0 + 1000, y0, 1000)),
+    { type: "Feature", properties: { AGS: "09184", GF: 2 }, geometry: { type: "Polygon", coordinates: [sq(0, 0, 1)] } },
+  ] });
+  assert.deepEqual(ds.map((d) => [d.slug, d.name, d.land]), [["muenchen", "München", "Bayern"], ["landkreis-muenchen", "Landkreis München", "Bayern"]], "district names");
+  assert.deepEqual(ds[0].rings[0][1], [x0 + 1000, y0], "axis order detected");
+  const deg = parseDistricts({ features: [feature("11000", "Berlin", "Kreisfreie Stadt", [[13.3, 52.5], [13.5, 52.5], [13.5, 52.6], [13.3, 52.5]])] });
+  assert.ok(Math.abs(deg[0].rings[0][0][0] - toLaea(52.5, 13.3).e) < 0.01, "degrees projected");
+
+  // Coverage: Telekom 4G on the left half of the city, Vodafone 5G on the top row, O2 nothing.
+  const set = new TileSet();
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {
+    const e = x0 + i * 100 + 50, nn = y0 + j * 100 + 50;
+    if (i < 5) set.add(e, nn, 0, TECH.g4);
+    if (j === 9) set.add(e, nn, 1, TECH.g5);
+  }
+  const { json, csv } = buildAtlas(set, ds, { operators: ["telekom", "vodafone", "o2", "1und1"], main: ["telekom", "vodafone", "o2"], stand: "2026-06", year: 2026 });
+  const city = json.districts.find((d) => d.slug === "muenchen");
+  const land = json.districts.find((d) => d.slug === "landkreis-muenchen");
+  assert.equal(city.km2, 1);
+  assert.equal(city.ops.telekom.g4, 50);
+  assert.equal(city.ops.vodafone.g5, 10);
+  assert.equal(city.ops.o2.no4g, 100);
+  assert.equal(city.white, 45, "no 4G from anyone: right half minus top row");
+  assert.equal(city.index, Math.round(10 * (50 + 90 + 100) / 3) / 10);
+  assert.equal(city.pairs.find((p) => p.ops.join() === "telekom,vodafone").no4g, 45);
+  assert.equal(land.index, 100);
+  assert.deepEqual(json.districts.map((d) => d.rank), [1, 2]);
+  assert.equal(json.districts[0].slug, "landkreis-muenchen", "most dead spots ranks first");
+  assert.match(csv.split("\n")[1], /^1;09184;Landkreis München;Bayern;1;100;100;/);
+  console.log("ok  funkloch-atlas", JSON.stringify({ index: city.index, white: city.white }));
+}
+
 console.log("all coverage checks passed");

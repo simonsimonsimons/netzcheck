@@ -53,6 +53,12 @@ Quelle ist das [Mobilfunk-Monitoring der Bundesnetzagentur](https://gigabitgrund
 
 Bewertung je Adresse: 5G = 90, 4G = 70, nur 2G = 30, nichts = 0; 70 % zählt die Zelle der Adresse, 30 % das Umfeld von 500 × 500 m (gleicht Ungenauigkeit beim Geocoding aus). Stadtseiten zeigen Durchschnitt und 5G-/4G-Flächenanteil im Umkreis von 3 km um das Zentrum (`src/data/city-geo.json`).
 
+### Funkloch-Atlas
+
+Aus denselben Rasterdaten rechnet `scripts/coverage/atlas-de.mjs` beim Deploy eine Rangliste aller Landkreise und kreisfreien Städte: Anteil der Fläche ohne 4G je Netz, „Funkloch-Anteil“ (Mittel über Telekom, Vodafone, O2), Fläche ohne 4G in jedem Netz („weiße Flecken“) und die Lücke bei zwei kombinierten Netzen (Zweit-SIM). Kreisgrenzen kommen als GeoJSON in EPSG:3035 vom [BKG-Dienst VG250](https://gdk.gdi-de.org/geonetwork/srv/api/records/cfbe95dc-81b9-4704-a61c-d71070d15fd3) (dl-de/by-2-0, Quellenangabe „© BKG (Jahr) dl-de/by-2-0“ auf den Seiten). Jede 100-m-Zelle zählt zu dem Kreis, in dem ihr Mittelpunkt liegt.
+
+Ausgabe: `src/data/generated/atlas-de.json` für die Seiten `/de-de/funkloch-atlas/` und `/de-de/funkloch-atlas/<kreis>/` (englisch `/en-de/dead-zone-atlas/`) sowie `public/atlas/funkloch-atlas-de.csv` als Download für Redaktionen. Ist der BKG-Dienst nicht erreichbar, fehlen nur die Atlas-Seiten und der Menüpunkt, der Rest der Seite baut normal.
+
 | Befehl | Wirkung |
 | --- | --- |
 | `npm run build` | baut Daten nur auf Cloudflare Pages (`CF_PAGES=1`) oder mit `COVERAGE_BUILD=1`, sonst Beispieldaten |

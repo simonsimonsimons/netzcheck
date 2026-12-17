@@ -25,6 +25,7 @@ export const SEG = {
   plans: { de: "tarife", en: "plans" },
   imprint: { de: "impressum", en: "imprint" },
   privacy: { de: "datenschutz", en: "privacy" },
+  atlas: { de: "funkloch-atlas", en: "dead-zone-atlas" },
 } as const;
 
 export const path = {
@@ -36,6 +37,8 @@ export const path = {
   plans: (loc: Locale, carrier: string) => `/${loc}/${SEG.plans[parseLocale(loc).lang]}/${carrier}/`,
   imprint: (loc: Locale) => `/${loc}/${SEG.imprint[parseLocale(loc).lang]}/`,
   privacy: (loc: Locale) => `/${loc}/${SEG.privacy[parseLocale(loc).lang]}/`,
+  atlas: (loc: Locale) => `/${loc}/${SEG.atlas[parseLocale(loc).lang]}/`,
+  atlasDistrict: (loc: Locale, slug: string) => `/${loc}/${SEG.atlas[parseLocale(loc).lang]}/${slug}/`,
 };
 
 /** Locales of one language, e.g. all German ones. Legal pages exist per language. */
@@ -48,6 +51,7 @@ const de = {
   siteName: "Netzcheck",
   navCheck: "Standorte prüfen",
   navOutages: "Störungen",
+  navAtlas: "Funkloch-Atlas",
   sample: "Beispieldaten",
   homeTitle: (c: string) => `Bester Handyvertrag für deine Orte in ${c} | Netzcheck`,
   homeDesc: (c: string) =>
@@ -127,6 +131,13 @@ const de = {
   hoursAgo: "vor 24 Std.",
   chartLabel: "Meldungen pro Stunde",
   cityScoreNote: "Durchschnitt für die Stadt. Einzelne Straßen können deutlich abweichen.",
+  currentNet: "Dein Netz heute",
+  currentUnknown: "weiß ich nicht",
+  secondSimTitle: "Tipp: Zweit-SIM statt Wechsel",
+  // Placeholders {base} {other} {price} {at} {from} {to}, filled in the browser.
+  secondSimBody: "Behalte {base} und nimm für {price} eine zweite SIM im {other}-Netz dazu. Dann hast du Empfang auch hier: {at}. Gesamtwert {to} statt {from}.",
+  secondSimNote: "Dafür braucht dein Handy Dual-SIM oder eSIM, das können die meisten Geräte der letzten Jahre. Die Zweit-SIM ist monatlich kündbar.",
+  secondSimNoteTerm: "Dafür braucht dein Handy Dual-SIM oder eSIM, das können die meisten Geräte der letzten Jahre.",
   adNote: "Anzeige: Wir erhalten eine Provision, wenn du über diese Links einen Vertrag abschließt. Für dich ändert sich der Preis nicht. Die Reihenfolge richtet sich nach Netzqualität und Preis, nicht nach Provision.",
 };
 
@@ -136,6 +147,7 @@ const en: Dict = {
   siteName: "Netzcheck",
   navCheck: "Check places",
   navOutages: "Outages",
+  navAtlas: "Dead zone atlas",
   sample: "Sample data",
   homeTitle: (c) => `Best mobile plan for your places in ${c} | Netzcheck`,
   homeDesc: (c) =>
@@ -214,6 +226,12 @@ const en: Dict = {
   hoursAgo: "24 h ago",
   chartLabel: "Reports per hour",
   cityScoreNote: "City average. Individual streets can differ a lot.",
+  currentNet: "Your network today",
+  currentUnknown: "not sure",
+  secondSimTitle: "Tip: add a second SIM instead of switching",
+  secondSimBody: "Keep {base} and add a second SIM on {other} for {price}. You'll have signal here too: {at}. Overall {to} instead of {from}.",
+  secondSimNote: "Your phone needs dual SIM or eSIM, which most phones from recent years have. The second SIM can be cancelled monthly.",
+  secondSimNoteTerm: "Your phone needs dual SIM or eSIM, which most phones from recent years have.",
   adNote: "Advertising: we earn a commission if you sign up through these links. Your price stays the same. The order is based on network quality and price, not commission.",
 };
 

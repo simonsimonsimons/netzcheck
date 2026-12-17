@@ -26,6 +26,8 @@ const config = {
     levels: d.levels, perMonth: d.perMonth, per4Weeks: d.per4Weeks, then: d.then, unlimited: d.unlimited, noPlan: d.noPlan,
     overBudget: d.overBudget, onNet: d.onNet, term: d.term, months: d.months, none: d.none, places,
     toOffer: d.toOffer, recommended: d.recommended, monthly: d.monthlyCancel,
+    secondSimTitle: d.secondSimTitle, secondSimBody: d.secondSimBody, secondSimNote: d.secondSimNote,
+    secondSimNoteTerm: d.secondSimNoteTerm,
     tech: ct.tech, pick: ct.pick, outside: ct.outside, loading: ct.loading,
   },
 };
@@ -49,6 +51,13 @@ const config = {
         <div class="prefs">
           <div><label for="gb">{d.dataVol} <output id="gbOut"></output></label><input type="range" id="gb" min="5" max="200" step="5" value="30" /></div>
           <div><label for="budget">{d.budget} <output id="budgetOut"></output></label><input type="range" id="budget" min="5" max="80" step="5" value="35" /></div>
+          <div class="current">
+            <label for="current">{d.currentNet}</label>
+            <select id="current">
+              <option value="">{d.currentUnknown}</option>
+              {market.carriers.map((c) => <option value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
         </div>
       </form>
       {meta
@@ -84,6 +93,13 @@ const config = {
   #checker output { font-weight: 400; color: var(--mute); margin-inline-start: auto; }
   .prefs { display: flex; flex-wrap: wrap; gap: 8px 20px; border-top: 1px solid var(--rule); padding-top: 14px; }
   .prefs > div { flex: 1 1 180px; }
+  .prefs > .current { flex-basis: 100%; display: flex; align-items: center; gap: 12px; }
+  #checker .current label { margin: 0; }
+  #current { min-height: 44px; border: 2px solid var(--rule); border-radius: var(--r-s); padding: 6px 10px; background: var(--white); color: var(--ink); font: inherit; }
+  .dual { padding: 18px 20px; border-top: 2px solid var(--ink); display: grid; gap: 8px; background: var(--paper); }
+  .dual h3 { margin: 0; font-size: 18px; }
+  .dual p { margin: 0; }
+  .dual .btn { justify-self: start; }
   .acw { position: relative; }
   .ac { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--white); border: 1px solid var(--rule); border-radius: var(--r-m); box-shadow: 0 12px 32px rgb(13 20 48 / 0.2); max-height: 320px; overflow: auto; }
   .ac li { padding: 10px 12px; border-radius: var(--r-s); cursor: pointer; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
@@ -135,6 +151,7 @@ const config = {
 
   const inputs = [0, 1, 2].map((i) => $<HTMLInputElement>(`addr${i}`));
   const gb = $<HTMLInputElement>("gb"), budget = $<HTMLInputElement>("budget");
+  const current = $<HTMLSelectElement>("current");
 
   // Restore the visitor's last inputs (kept only in their browser).
   try {
@@ -146,12 +163,13 @@ const config = {
     });
     if (saved.gb) gb.value = saved.gb;
     if (saved.budget) budget.value = saved.budget;
+    if (cfg.carriers.some((c) => c.id === saved.current)) current.value = saved.current;
   } catch {}
   const persist = () => {
     try { localStorage.setItem(STORE, JSON.stringify({
       addr: inputs.map((e) => e.value),
       geo: inputs.map((e) => (e.dataset.lat ? [+e.dataset.lat, +e.dataset.lon!] : null)),
-      gb: gb.value, budget: budget.value,
+      gb: gb.value, budget: budget.value, current: current.value,
     })); } catch {}
   };
 
@@ -160,6 +178,32 @@ const config = {
   // Shown as the provider lists it; p.price is the monthly value used for budget and sorting.
   const listPrice = (p: Plan) => `${money(p.listPrice ?? p.price)} ${p.billing === "4weeks" ? T.per4Weeks : T.perMonth}`;
   const after = (p: Plan) => (p.priceAfter ? `${T.then} ${money(p.priceAfter)}` : "");
+  const fill = (tpl: string, v: Record<string, string | number>) => tpl.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+  const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${cfg.lang === "de" ? "und" : "and"} ${xs.at(-1)}`);
+
+  /** Cheapest plan for a second SIM: monthly cancellable first, data volume does not matter. */
+  function secondSimPlan(carrierId: string) {
+    const on = cfg.plans.filter((p) => p.carrier === carrierId).sort((a, b) => a.price - b.price);
+    return on.find((p) => p.termMonths === 1) ?? on[0];
+  }
+
+  type Net = Carrier & { s: number[]; total: number };
+  /**
+   * Second network that fills the gaps of `base`: each place counts with the better of the two.
+   * Suggested only when it fixes a weak place and lifts the overall score noticeably.
+   */
+  function secondSim(nets: Net[], base: Net, labels: string[]) {
+    let pick: { net: Net; total: number; helped: string[]; plan: Plan } | undefined;
+    for (const net of nets) {
+      if (net === base) continue;
+      const total = overall(base.s.map((v, i) => Math.max(v, net.s[i])));
+      const helped = labels.filter((_, i) => base.s[i] < 60 && net.s[i] >= 60);
+      const plan = secondSimPlan(net.id);
+      if (!helped.length || !plan || total - base.total < 5) continue;
+      if (!pick || total > pick.total || (total === pick.total && plan.price < pick.plan.price)) pick = { net, total, helped, plan };
+    }
+    return pick;
+  }
 
   function planFor(carrierId: string, minGb: number, maxPrice: number) {
     const ok = cfg.plans.filter((p) => p.carrier === carrierId && (p.gb === 0 || p.gb >= minGb)).sort((a, b) => a.price - b.price);
@@ -232,6 +276,19 @@ const config = {
       </div>`;
     }).join("") + (missing.length ? `<div class="net"><div class="spots">${missingHtml}</div></div>` : "");
 
+    // Second SIM: on top of the network the visitor has today, or else the best one.
+    const base = nets.find((n) => n.id === current.value) ?? best;
+    const dual = secondSim(nets, base, places.map((p) => p.label));
+    if (dual) {
+      const pl = dual.plan;
+      resultEl.insertAdjacentHTML("beforeend", `<div class="dual">
+        <h3>${esc(T.secondSimTitle)}</h3>
+        <p>${esc(fill(T.secondSimBody, { base: base.name, other: dual.net.name, price: listPrice(pl), at: list(dual.helped), from: base.total, to: dual.total }))}</p>
+        <p class="small mute">${esc(planLabel(pl))}, ${esc(gbText(pl))}. ${esc(pl.termMonths === 1 ? T.secondSimNote : T.secondSimNoteTerm)}</p>
+        <a class="btn" href="${esc(offerUrl(pl, `${cfg.lang}-${cfg.country}-zweitsim`))}" rel="sponsored nofollow noopener" target="_blank">${esc(T.toOffer)}</a>
+      </div>`);
+    }
+
     // Offers: same ranking as above (network score first, then price), within budget first.
     const rank = new Map(nets.map((n) => [n.id, n.total]));
     const fits = cfg.plans.filter((p) => p.gb === 0 || p.gb >= minGb)
@@ -262,6 +319,7 @@ const config = {
   // Addresses are scored when chosen or when the field is left, not on every keystroke.
   inputs.forEach((el) => el.addEventListener("change", () => { persist(); render(); }));
   [gb, budget].forEach((el) => el.addEventListener("input", () => { persist(); render(); }));
+  current.addEventListener("change", () => { persist(); render(); });
   form.addEventListener("submit", (e) => { e.preventDefault(); persist(); render(); });
   render();
 </script>

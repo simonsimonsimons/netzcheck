@@ -7,4 +7,5 @@ dist/
 # Real coverage data, rebuilt on deploy (scripts/coverage)
 .cache/
 public/coverage/
+public/atlas/
 src/data/generated/

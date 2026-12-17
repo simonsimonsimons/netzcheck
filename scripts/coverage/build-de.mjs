@@ -28,6 +28,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { buildAtlas, loadDistricts } from "./atlas-de.mjs";
 import { BITS, CELL, TECH, TILE, TILE_CELLS, locate, techAt, techScore, tileName, toLaea } from "../../src/lib/grid.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -309,6 +310,29 @@ function csvLines(file) {
   return createInterface({ input, crlfDelay: Infinity });
 }
 
+/**
+ * Funkloch-Atlas per district. Optional: if the boundaries cannot be loaded the site
+ * simply has no atlas pages, the address check is not affected.
+ */
+async function writeAtlas(set) {
+  const outJson = join(ROOT, "src/data/generated/atlas-de.json");
+  const outCsv = join(ROOT, "public/atlas/funkloch-atlas-de.csv");
+  rmSync(outJson, { force: true });
+  try {
+    const districts = await loadDistricts(join(ROOT, ".cache/coverage"));
+    if (districts.length < 300) throw new Error(`only ${districts.length} districts in the boundary data`);
+    const { json, csv } = buildAtlas(set, districts, {
+      operators: OPERATORS, main: ["telekom", "vodafone", "o2"], stand: SOURCES.stand, year: new Date().getFullYear(),
+    });
+    writeFileSync(outJson, JSON.stringify(json));
+    mkdirSync(dirname(outCsv), { recursive: true });
+    writeFileSync(outCsv, csv);
+    console.log(`atlas: ${json.districts.length} districts, most dead spots: ${json.districts[0].name} (${json.districts[0].index} %)`);
+  } catch (e) {
+    console.warn(`atlas: skipped (${e instanceof Error ? e.message : e})`);
+  }
+}
+
 function writeOutput(set, header, schema) {
   const tileDir = join(ROOT, "public/coverage/de");
   rmSync(tileDir, { recursive: true, force: true });
@@ -351,6 +375,7 @@ async function main() {
     const { set, header, schema } = await convert(csvLines(file), override);
     if (!set.cells) throw new Error(`No covered cells found. Columns: ${header.join(" | ")}. Run with --inspect and add scripts/coverage/schema-de.json.`);
     writeOutput(set, header, schema);
+    await writeAtlas(set);
   } catch (e) {
     const production = process.env.CF_PAGES_BRANCH === "main";
     console.error(`coverage: ${e instanceof Error ? e.message : e}`);
