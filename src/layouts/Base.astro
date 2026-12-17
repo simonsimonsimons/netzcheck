@@ -20,12 +20,14 @@ const site = Astro.site!;
 const canonical = new URL(altPath(locale), site).href;
 const langSwitch = LOCALES.filter((l) => l.endsWith(locale.slice(-2)));
 const countrySwitch = LOCALES.filter((l) => l.startsWith(lang));
+const here = Astro.url.pathname;
 ---
 <!doctype html>
 <html lang={hreflang(locale)}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1f3bd6" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -44,11 +46,11 @@ const countrySwitch = LOCALES.filter((l) => l.startsWith(lang));
       <div class="wrap bar">
         <a class="logo" href={path.home(locale)}><span class="sig" aria-hidden="true"><b></b><b></b><b></b><b></b></span>Netzcheck</a>
         <nav>
-          <a href={path.home(locale)}>{d.navCheck}</a>
-          <a href={path.outages(locale)}>{d.navOutages}</a>
+          <a href={path.home(locale)} aria-current={here === path.home(locale) ? "page" : undefined}>{d.navCheck}</a>
+          <a href={path.outages(locale)} aria-current={here.startsWith(path.outages(locale)) ? "page" : undefined}>{d.navOutages}</a>
         </nav>
         <details class="switch">
-          <summary>{market.name[lang]} · {d.langName}</summary>
+          <summary>{market.name[lang]}, {d.langName}</summary>
           <div>
             {countrySwitch.map((l) => <a href={path.home(l)} aria-current={l === locale ? "page" : undefined}>{parseLocale(l).market.name[lang]}</a>)}
             <hr />

@@ -34,11 +34,11 @@ const jsonLd = [
           <li><a href={path.outage(locale, n.id, c.slug)}>{d.outageH1(n.name, c.name)}</a></li>
         )))}
       </ul>
-      <h2 style="margin-top:32px">{d.coverageNav}</h2>
+      <h2 style="margin-top:40px">{d.coverageNav}</h2>
       <ul class="links" style="margin-top:14px">
         {market.cities.map((c) => <li><a href={path.coverage(locale, c.slug)}>{c.name}</a></li>)}
       </ul>
-      <h2 style="margin-top:32px">{d.plansNav}</h2>
+      <h2 style="margin-top:40px">{d.plansNav}</h2>
       <ul class="links" style="margin-top:14px">
         {market.carriers.map((n) => <li><a href={path.plans(locale, n.id)}>{d.plansH1(n.name)}</a></li>)}
       </ul>
