@@ -1,6 +1,8 @@
 // Markets, carriers, brands and plans.
-// SAMPLE DATA: plan prices and data volumes are illustrative, not current offers.
-// In production these come from affiliate/tariff feeds (see README).
+// Germany: real plans with sources and check date in tariffs/de.ts.
+// Austria and Switzerland: SAMPLE DATA, prices and data volumes are illustrative.
+
+import { PLANS_DE, TARIFFS_DE_CHECKED } from "./tariffs/de";
 
 export type CountryCode = "DE" | "AT" | "CH";
 export type Lang = "de" | "en";
@@ -16,7 +18,15 @@ export interface Plan {
   brand: string; // e.g. "fraenk" on Telekom
   name: string;
   gb: number; // 0 = unlimited
-  price: number; // per month, local currency
+  price: number; // per month, local currency (4-week prepaid converted to a monthly value)
+  /** Price as the provider lists it, per billing period. Defaults to `price`. */
+  listPrice?: number;
+  billing?: "month" | "4weeks";
+  /** Monthly price once an introductory discount ends */
+  priceAfter?: number;
+  note?: string;
+  /** ISO date the plan was last checked against its source */
+  checked?: string;
   termMonths: number; // 1 = monthly cancellable
   fiveG: boolean;
   /** Affiliate deep link from the partner network. Unset until the program is approved. */
@@ -35,6 +45,8 @@ export interface Market {
   carriers: Carrier[];
   cities: City[];
   plans: Plan[];
+  /** ISO date the plans were last checked; unset while plans are sample data */
+  plansChecked?: string;
 }
 
 const p = (carrier: string, brand: string, name: string, gb: number, price: number, termMonths: number, fiveG = true): Plan => ({
@@ -61,20 +73,8 @@ export const MARKETS: Record<CountryCode, Market> = {
       { slug: "duesseldorf", name: "Düsseldorf" },
       { slug: "leipzig", name: "Leipzig" },
     ],
-    plans: [
-      p("telekom", "Telekom", "MagentaMobil S", 20, 39.95, 24),
-      p("telekom", "Telekom", "MagentaMobil M", 40, 49.95, 24),
-      p("telekom", "fraenk", "fraenk", 20, 10.0, 1),
-      p("telekom", "congstar", "Allnet Flat M", 30, 20.0, 1),
-      p("vodafone", "Vodafone", "GigaMobil M", 50, 44.99, 24),
-      p("vodafone", "Vodafone", "Young Unlimited", 0, 59.99, 24),
-      p("vodafone", "otelo", "Allnet-Flat Max", 40, 19.99, 1),
-      p("vodafone", "Lidl Connect", "Smart XL", 25, 14.99, 1, false),
-      p("o2", "O2", "Mobile M", 60, 24.99, 1),
-      p("o2", "O2", "Mobile Unlimited", 0, 39.99, 24),
-      p("o2", "Blau", "Allnet XL", 40, 12.99, 1),
-      p("o2", "Aldi Talk", "Paket L", 30, 12.99, 1),
-    ],
+    plans: PLANS_DE,
+    plansChecked: TARIFFS_DE_CHECKED,
   },
   AT: {
     code: "AT",
@@ -159,3 +159,16 @@ export function formatPrice(value: number, currency: Market["currency"], lang: L
   const locale = lang === "de" ? "de-DE" : "en-GB";
   return new Intl.NumberFormat(locale, { style: "currency", currency }).format(value);
 }
+
+/** Price as the provider lists it (per month or per 4 weeks) plus what it becomes after a discount. */
+export function priceParts(plan: Plan, currency: Market["currency"], lang: Lang) {
+  return {
+    amount: formatPrice(plan.listPrice ?? plan.price, currency, lang),
+    fourWeekly: plan.billing === "4weeks",
+    after: plan.priceAfter ? formatPrice(plan.priceAfter, currency, lang) : undefined,
+  };
+}
+
+/** "17.12.2026" / "17 Dec 2026" */
+export const formatDate = (iso: string, lang: Lang) =>
+  new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", { dateStyle: "medium" }).format(new Date(iso));

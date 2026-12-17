@@ -3,6 +3,7 @@ import { t, parseLocale, type Locale } from "../lib/i18n";
 import { coverageMeta } from "../lib/coverage-real";
 import { COVERAGE_TEXT } from "../lib/coverage-text";
 import CoverageSource from "./CoverageSource.astro";
+import { formatDate } from "../data/markets";
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
@@ -22,7 +23,7 @@ const config = {
   coverage: meta ? { operators: meta.operators } : null,
   text: {
     overall: d.overall, plan: d.plan, bestNet: d.bestNet, weakAt: d.weakAt, noWeak: d.noWeak,
-    levels: d.levels, perMonth: d.perMonth, unlimited: d.unlimited, noPlan: d.noPlan,
+    levels: d.levels, perMonth: d.perMonth, per4Weeks: d.per4Weeks, then: d.then, unlimited: d.unlimited, noPlan: d.noPlan,
     overBudget: d.overBudget, onNet: d.onNet, term: d.term, months: d.months, none: d.none, places,
     toOffer: d.toOffer, recommended: d.recommended, monthly: d.monthlyCancel,
     tech: ct.tech, pick: ct.pick, outside: ct.outside, loading: ct.loading,
@@ -52,7 +53,7 @@ const config = {
       </form>
       {meta
         ? <p class="sample" style="margin-top:14px">{ct.realNote}</p>
-        : <p class="sample" style="margin-top:14px">{d.sampleNote}</p>}
+        : <p class="sample" style="margin-top:14px">{ct.sampleCoverage} {d.sampleNote}</p>}
       {meta && <CoverageSource meta={meta} lang={lang} />}
     </div>
     <div class="panel result" id="result" aria-live="polite">
@@ -68,7 +69,7 @@ const config = {
     <h2>{d.plansForYou}</h2>
     <p class="lede">{d.plansForYouLede}</p>
     <ol class="offers" id="plans"></ol>
-    <p class="mute small" style="margin-top:16px">{d.adNote}</p>
+    <p class="mute small" style="margin-top:16px">{d.adNote}{market.plansChecked && ` ${d.pricesChecked(formatDate(market.plansChecked, lang))}`}</p>
   </div>
 </section>
 
@@ -156,6 +157,9 @@ const config = {
 
   const meter = (s: number) => `<span class="meter" data-l="${level(s)}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
   const gbText = (p: Plan) => (p.gb ? `${p.gb} GB` : T.unlimited);
+  // Shown as the provider lists it; p.price is the monthly value used for budget and sorting.
+  const listPrice = (p: Plan) => `${money(p.listPrice ?? p.price)} ${p.billing === "4weeks" ? T.per4Weeks : T.perMonth}`;
+  const after = (p: Plan) => (p.priceAfter ? `${T.then} ${money(p.priceAfter)}` : "");
 
   function planFor(carrierId: string, minGb: number, maxPrice: number) {
     const ok = cfg.plans.filter((p) => p.carrier === carrierId && (p.gb === 0 || p.gb >= minGb)).sort((a, b) => a.price - b.price);
@@ -223,7 +227,7 @@ const config = {
         </div>
         <div class="spots">${places.map((p, i) => `<div class="spot">${meter(n.s[i])}<b>${esc(p.label)}: ${esc(n.tech[i] === undefined ? T.levels[level(n.s[i])] : T.tech[n.tech[i]!])}</b><span title="${esc(p.addr)}">${esc(p.addr)}</span></div>`).join("")}</div>
         <div class="net-plan">${n.plan
-          ? `${esc(T.plan)}: <strong>${esc(planLabel(n.plan))}</strong>, ${esc(money(n.plan.price))} ${esc(T.perMonth)}, ${esc(gbText(n.plan))}${n.plan.price > maxPrice ? `, ${esc(T.overBudget)}` : ""}`
+          ? `${esc(T.plan)}: <strong>${esc(planLabel(n.plan))}</strong>, ${esc(listPrice(n.plan))}, ${esc(gbText(n.plan))}${n.plan.price > maxPrice ? `, ${esc(T.overBudget)}` : ""}`
           : esc(T.noPlan)}</div>
       </div>`;
     }).join("") + (missing.length ? `<div class="net"><div class="spots">${missingHtml}</div></div>` : "");
@@ -236,14 +240,14 @@ const config = {
     const pick = best.plan && best.plan.price <= maxPrice ? best.plan : undefined;
     $("plans").innerHTML = shown.length ? shown.map((p, i) => {
       const c = cfg.carriers.find((x) => x.id === p.carrier)!;
-      const facts = [`${T.onNet} ${c.name}`, gbText(p), p.termMonths > 1 ? `${p.termMonths} ${T.months}` : T.monthly, p.price > maxPrice ? T.overBudget : ""].filter(Boolean);
+      const facts = [`${T.onNet} ${c.name}`, gbText(p), p.termMonths > 1 ? `${p.termMonths} ${T.months}` : T.monthly, after(p), p.price > maxPrice ? T.overBudget : ""].filter(Boolean);
       return `<li class="offer${p === pick ? " pick" : ""}">
         <div class="what">
           ${p === pick ? `<b class="small">${esc(T.recommended)}</b>` : ""}
           <span class="carrier"><span class="swatch" style="background:${esc(c.color)}"></span>${esc(planLabel(p))}</span>
           <span class="facts">${facts.map(esc).join(", ")}</span>
         </div>
-        <div class="price">${esc(money(p.price))}<small>${esc(T.perMonth)}</small></div>
+        <div class="price">${esc(money(p.listPrice ?? p.price))}<small>${esc(p.billing === "4weeks" ? T.per4Weeks : T.perMonth)}</small></div>
         <a class="btn" href="${esc(offerUrl(p, `${cfg.lang}-${cfg.country}-check-${i + 1}`))}" rel="sponsored nofollow noopener" target="_blank">${esc(T.toOffer)}</a>
       </li>`;
     }).join("") : `<li class="offer"><span>${esc(T.noPlan)}</span></li>`;

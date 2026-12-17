@@ -1,0 +1,9 @@
+---
+import LegalPage from "../../../components/legal/LegalPage.astro";
+import { sameLang, type Locale } from "../../../lib/i18n";
+
+export function getStaticPaths() {
+  return sameLang("de").map((locale) => ({ params: { locale } }));
+}
+---
+<LegalPage locale={Astro.params.locale as Locale} kind="privacy" />

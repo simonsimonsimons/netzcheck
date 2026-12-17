@@ -12,6 +12,7 @@ export const COVERAGE_TEXT = {
   de: {
     tech: ["kein Netz", "nur 2G", "4G", "5G", "5G SA"],
     realNote: "Netzabdeckung aus amtlichen Daten der Bundesnetzagentur. Gerechnet wird für draußen, in Gebäuden kann der Empfang schwächer sein.",
+    sampleCoverage: "Die Abdeckung hier ist ein Beispielwert, keine Messung.",
     pick: "Bitte eine Adresse aus der Vorschlagsliste wählen, damit wir sie genau finden.",
     outside: "Für diesen Ort haben wir keine Abdeckungsdaten.",
     loading: "Abdeckung wird geladen …",
@@ -23,6 +24,7 @@ export const COVERAGE_TEXT = {
   en: {
     tech: ["no signal", "2G only", "4G", "5G", "5G SA"],
     realNote: "Coverage comes from official Bundesnetzagentur data. It is calculated for outdoors; indoor reception can be weaker.",
+    sampleCoverage: "Coverage shown here is a sample value, not real data.",
     pick: "Please choose an address from the suggestions so we can locate it exactly.",
     outside: "We have no coverage data for this place.",
     loading: "Loading coverage …",

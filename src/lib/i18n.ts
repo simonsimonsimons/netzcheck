@@ -23,6 +23,8 @@ export const SEG = {
   outage: { de: "stoerung", en: "outage" },
   coverage: { de: "netzabdeckung", en: "coverage" },
   plans: { de: "tarife", en: "plans" },
+  imprint: { de: "impressum", en: "imprint" },
+  privacy: { de: "datenschutz", en: "privacy" },
 } as const;
 
 export const path = {
@@ -32,7 +34,12 @@ export const path = {
     `/${loc}/${SEG.outage[parseLocale(loc).lang]}/${carrier}/${city}/`,
   coverage: (loc: Locale, city: string) => `/${loc}/${SEG.coverage[parseLocale(loc).lang]}/${city}/`,
   plans: (loc: Locale, carrier: string) => `/${loc}/${SEG.plans[parseLocale(loc).lang]}/${carrier}/`,
+  imprint: (loc: Locale) => `/${loc}/${SEG.imprint[parseLocale(loc).lang]}/`,
+  privacy: (loc: Locale) => `/${loc}/${SEG.privacy[parseLocale(loc).lang]}/`,
 };
+
+/** Locales of one language, e.g. all German ones. Legal pages exist per language. */
+export const sameLang = (lang: Lang) => LOCALES.filter((l) => l.startsWith(lang));
 
 /** Locales of the same country, used for hreflang alternates. */
 export const sameCountry = (loc: Locale) => LOCALES.filter((l) => l.endsWith(loc.slice(-2)));
@@ -54,7 +61,7 @@ const de = {
   budget: "Budget pro Monat",
   go: "Abdeckung prüfen",
   addrPh: "Straße, Hausnummer, Ort",
-  sampleNote: "Abdeckung, Tarife und Störungen sind derzeit Beispieldaten. Die Adresssuche ist echt.",
+  sampleNote: "Störungen sind derzeit Beispieldaten, Abdeckung und Tarife in Österreich und der Schweiz ebenfalls. Die Adresssuche ist echt.",
   net: "Netz",
   overall: "Gesamt",
   plan: "Passender Vertrag",
@@ -64,6 +71,9 @@ const de = {
   empty: "Gib eine Adresse ein, um den Empfang aller Netze dort zu sehen.",
   levels: ["schwach", "mäßig", "gut", "sehr gut"],
   perMonth: "/ Monat",
+  per4Weeks: "/ 4 Wochen",
+  then: "danach",
+  pricesChecked: (date: string) => `Preise geprüft am ${date}, ohne Gewähr. Aktionspreise können sich ändern.`,
   unlimited: "unbegrenzt",
   noPlan: "kein Tarif mit genug Volumen",
   overBudget: "über Budget",
@@ -104,6 +114,8 @@ const de = {
   plansNav: "Tarife nach Netz",
   allOutagesNav: "Störungen nach Netz und Stadt",
   footer: "Netzcheck ist unabhängig und nicht mit den genannten Netzbetreibern verbunden.",
+  imprint: "Impressum",
+  privacy: "Datenschutz",
   langName: "Deutsch",
   toOffer: "Zum Angebot",
   recommended: "Unsere Empfehlung für deine Orte",
@@ -137,7 +149,7 @@ const en: Dict = {
   budget: "Monthly budget",
   go: "Check coverage",
   addrPh: "Street, number, city",
-  sampleNote: "Coverage, plans and outages are sample data for now. The address search is real.",
+  sampleNote: "Outages are sample data for now, as are coverage and plans in Austria and Switzerland. The address search is real.",
   net: "Network",
   overall: "Overall",
   plan: "Matching plan",
@@ -147,6 +159,9 @@ const en: Dict = {
   empty: "Enter an address to see the signal of every network there.",
   levels: ["weak", "fair", "good", "very good"],
   perMonth: "/ month",
+  per4Weeks: "/ 4 weeks",
+  then: "then",
+  pricesChecked: (date) => `Prices checked on ${date}, subject to change. Promotional prices may end.`,
   unlimited: "unlimited",
   noPlan: "no plan with enough data",
   overBudget: "over budget",
@@ -186,6 +201,8 @@ const en: Dict = {
   plansNav: "Plans by network",
   allOutagesNav: "Outages by network and city",
   footer: "Netzcheck is independent and not affiliated with the carriers named.",
+  imprint: "Imprint",
+  privacy: "Privacy",
   langName: "English",
   toOffer: "View offer",
   recommended: "Our pick for your places",

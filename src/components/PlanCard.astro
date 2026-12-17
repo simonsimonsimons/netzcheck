@@ -1,6 +1,6 @@
 ---
 // One offer row on the price board. `pick` marks the single recommendation on a view.
-import { carrier, formatPrice, offerUrl, planLabel, type Market, type Plan } from "../data/markets";
+import { carrier, offerUrl, planLabel, priceParts, type Market, type Plan } from "../data/markets";
 import { t, type Locale } from "../lib/i18n";
 
 interface Props { plan: Plan; market: Market; locale: Locale; pick?: boolean; subId: string }
@@ -8,13 +8,21 @@ const { plan, market, locale, pick = false, subId } = Astro.props;
 const d = t(locale);
 const c = carrier(market, plan.carrier);
 const lang = locale.startsWith("de") ? "de" : "en";
-const facts = [`${d.onNet} ${c.name}`, plan.gb ? `${plan.gb} GB` : d.unlimited, plan.termMonths > 1 ? `${plan.termMonths} ${d.months}` : d.monthlyCancel, plan.fiveG ? "5G" : ""].filter(Boolean);
+const pr = priceParts(plan, market.currency, lang);
+const facts = [
+  `${d.onNet} ${c.name}`,
+  plan.gb ? `${plan.gb} GB` : d.unlimited,
+  plan.termMonths > 1 ? `${plan.termMonths} ${d.months}` : d.monthlyCancel,
+  plan.fiveG ? "5G" : "",
+  pr.after ? `${d.then} ${pr.after}` : "",
+  lang === "de" && plan.note ? plan.note : "", // notes are written in German
+].filter(Boolean);
 ---
 <li class:list={["offer", { pick }]}>
   <div class="what">
     <span class="carrier"><span class="swatch" style={`background:${c.color}`}></span>{planLabel(plan)}</span>
     <span class="facts">{facts.join(", ")}</span>
   </div>
-  <div class="price">{formatPrice(plan.price, market.currency, lang)}<small>{d.perMonth}</small></div>
+  <div class="price">{pr.amount}<small>{pr.fourWeekly ? d.per4Weeks : d.perMonth}</small></div>
   <a class="btn" href={offerUrl(plan, subId)} rel="sponsored nofollow noopener" target="_blank">{d.toOffer}</a>
 </li>

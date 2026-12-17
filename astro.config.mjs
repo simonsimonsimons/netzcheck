@@ -5,5 +5,6 @@ import sitemap from "@astrojs/sitemap";
 export default defineConfig({
   site: process.env.SITE_URL ?? "https://funkloch-check.de",
   trailingSlash: "always",
-  integrations: [sitemap()],
+  // Legal pages are noindex, so they stay out of the sitemap too.
+  integrations: [sitemap({ filter: (page) => !/\/(impressum|datenschutz|imprint|privacy)\/$/.test(page) })],
 });
