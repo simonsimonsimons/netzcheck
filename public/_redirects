@@ -1,0 +1,4 @@
+# Cloudflare Pages redirects (path-based). The root page picks a language
+# in the browser; this sends visitors without JavaScript and bots to German.
+/de  /de-de/  301
+/en  /en-de/  301

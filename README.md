@@ -15,16 +15,20 @@ npm run check    # Typprüfung
 
 Die Live-Domain ist `https://funkloch-check.de` (Standard in `astro.config.mjs`, überschreibbar mit `SITE_URL`). Sie steht auch in `public/robots.txt` und `public/.htaccess`.
 
-## Veröffentlichen (Hostinger)
+## Veröffentlichen (Cloudflare Pages)
 
-Jeder Push auf `main` baut die Seite über GitHub Actions (`.github/workflows/deploy.yml`) und lädt `dist/` per FTP nach `public_html/` hoch. Einmalig nötig:
+Cloudflare Pages baut die Seite bei jedem Push auf `main` selbst und stellt sie unter https://funkloch-check.de bereit. Pull Requests bekommen automatisch eine Vorschau-Adresse. GitHub Actions (`.github/workflows/ci.yml`) prüft Typen und Build bei jedem PR.
 
-1. Domain `funkloch-check.de` bei Hostinger kaufen und eine Website dafür anlegen (SSL aktivieren).
-2. In hPanel unter Dateien > FTP-Konten Server, Benutzer und Passwort ablesen.
-3. Im GitHub-Repository unter Settings > Secrets and variables > Actions drei Secrets anlegen: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`.
-4. Unter Actions den Workflow „Deploy to Hostinger“ einmal von Hand starten.
+Einstellungen im Pages-Projekt:
 
-`public/.htaccess` leitet auf https ohne www um, setzt die 404-Seite und Cache-Header.
+| Feld | Wert |
+| --- | --- |
+| Framework preset | Astro |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Umgebungsvariable | `NODE_VERSION` = `22` |
+
+`public/_headers` setzt Cache- und Sicherheits-Header, `public/_redirects` Kurzadressen. Die Domain liegt bei Hostinger, die Nameserver zeigen auf Cloudflare.
 
 ## Aufbau
 
