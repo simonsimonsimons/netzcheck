@@ -13,7 +13,18 @@ npm run build    # statische Seiten in dist/
 npm run check    # Typprüfung
 ```
 
-Für die Live-Seite `SITE_URL` setzen (z. B. `SITE_URL=https://netzcheck.de npm run build`), damit Canonical-, hreflang- und Sitemap-URLs stimmen. Die Domain in `public/robots.txt` ebenfalls anpassen.
+Die Live-Domain ist `https://funkloch-check.de` (Standard in `astro.config.mjs`, überschreibbar mit `SITE_URL`). Sie steht auch in `public/robots.txt` und `public/.htaccess`.
+
+## Veröffentlichen (Hostinger)
+
+Jeder Push auf `main` baut die Seite über GitHub Actions (`.github/workflows/deploy.yml`) und lädt `dist/` per FTP nach `public_html/` hoch. Einmalig nötig:
+
+1. Domain `funkloch-check.de` bei Hostinger kaufen und eine Website dafür anlegen (SSL aktivieren).
+2. In hPanel unter Dateien > FTP-Konten Server, Benutzer und Passwort ablesen.
+3. Im GitHub-Repository unter Settings > Secrets and variables > Actions drei Secrets anlegen: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`.
+4. Unter Actions den Workflow „Deploy to Hostinger“ einmal von Hand starten.
+
+`public/.htaccess` leitet auf https ohne www um, setzt die 404-Seite und Cache-Header.
 
 ## Aufbau
 
@@ -46,5 +57,5 @@ Neues Land: Markt in `markets.ts` ergänzen und Locales in `i18n.ts` eintragen. 
 1. **Echte Abdeckungsdaten:** Adresse → Koordinaten (liegen schon im Autocomplete vor) → Abdeckung je Netz. Quellen prüfen: Mobilfunk-Monitoring der Bundesnetzagentur (DE), RTR (AT), BAKOM (CH), Netzkarten der Betreiber.
 2. **Echte Tarife und Affiliate:** Erlösmodell ist Affiliate-Provision. Bei Partnerprogrammen anmelden (z. B. über AWIN oder financeAds, die viele Mobilfunkmarken führen, oder direkt bei Marken wie fraenk/congstar) und die Deeplinks in `affiliateUrl` je Tarif eintragen. `offerUrl()` hängt eine SubID an (Seite, Netz, Stadt, Position), damit sichtbar wird, welche Störungsseiten Umsatz bringen. Bis ein Link freigegeben ist, führt der Button zur Websuche nach dem Tarif. Links tragen `rel="sponsored"`, und neben jeder Tarifliste steht der Anzeigenhinweis (Kennzeichnungspflicht).
 3. **Echte Störungen:** Nutzermeldungen speichern (anonym, rate-limitiert) plus Statusseiten der Netze. Seiten alle paar Minuten neu bauen oder auf On-Demand-Rendering mit Cache umstellen.
-4. **Hosting:** z. B. Netlify, Vercel oder Cloudflare Pages.
+4. **Search Console:** Domain in der Google Search Console bestätigen und `sitemap-index.xml` einreichen.
 5. **Datenschutz:** Schriften und Geocoder für den Live-Betrieb selbst hosten bzw. vertraglich absichern (DSGVO), Impressum und Datenschutzerklärung ergänzen.

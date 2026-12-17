@@ -1,0 +1,44 @@
+# Builds the static site and uploads it to Hostinger on every push to main.
+# Needs three repository secrets (Settings > Secrets and variables > Actions):
+#   FTP_SERVER    e.g. ftp.funkloch-check.de or the IP shown in hPanel > Files > FTP Accounts
+#   FTP_USERNAME  the FTP user from hPanel
+#   FTP_PASSWORD  its password
+# Until they exist, the workflow builds only and skips the upload.
+name: Deploy to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: https://funkloch-check.de
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: Upload to Hostinger
+        if: env.FTP_SERVER != ''
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./dist/
+          server-dir: ./public_html/
+      - name: Upload skipped
+        if: env.FTP_SERVER == ''
+        run: echo "::warning::FTP secrets are not set yet, so the site was built but not uploaded."
