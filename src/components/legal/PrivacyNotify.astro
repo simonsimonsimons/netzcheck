@@ -1,0 +1,46 @@
+---
+// Privacy section for outage reports, outage alerts and contract-end reminders (section 7 of Privacy.astro).
+import type { Lang } from "../../data/markets";
+const { lang } = Astro.props as { lang: Lang };
+---
+{lang === "de" ? (
+  <>
+    <h2>7. Störungsmeldungen und Benachrichtigungen</h2>
+    <h3>„Hier hab ich auch kein Netz“</h3>
+    <p>Wenn du auf einer Störungsseite meldest, dass du kein Netz hast, speichern wir Netz, Stadt und Uhrzeit. Damit niemand dieselbe Störung mehrfach melden kann, speichern wir dazu einen Prüfwert (Hash), der aus deiner IP-Adresse und einem täglich wechselnden geheimen Schlüssel berechnet wird. Deine IP-Adresse selbst speichern wir nicht, und der Prüfwert lässt sich schon am nächsten Tag keiner Person mehr zuordnen. Die Zahl der Meldungen zeigen wir auf der Störungsseite an. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist es, Störungen zu erkennen und anderen Nutzern zu zeigen. Meldungen löschen wir nach 30 Tagen.</p>
+
+    <h3>Benachrichtigung bei Störungen und Erinnerung zum Vertragsende</h3>
+    <p>Diese Nachrichten bekommst du nur, wenn du sie bestellst. Je nach Wahl speichern wir:</p>
+    <ul>
+      <li>bei E-Mail deine E-Mail-Adresse, bei Push-Nachrichten die Push-Adresse und die Schlüssel, die dein Browser dafür erzeugt,</li>
+      <li>bei Störungsmeldungen das gewählte Netz und die Stadt (oder „ganzes Land“),</li>
+      <li>bei der Erinnerung das Ende deiner Mindestlaufzeit und, falls du vorher deine Orte geprüft hast, das beste Netz dort, dein Datenvolumen und dein Budget. Deine Adressen speichern wir nicht,</li>
+      <li>Sprache, Zeitpunkt und Wortlaut deiner Einwilligung als Nachweis, wie viele Nachrichten wir dir geschickt haben und wann zuletzt.</li>
+    </ul>
+    <p>Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, für Push-Nachrichten auch § 25 Abs. 1 TDDDG). Die Erinnerung zum Vertragsende enthält eine Tarifempfehlung mit Affiliate-Link (siehe Abschnitt 5). Du kannst die Einwilligung jederzeit widerrufen: über den Abmeldelink in jeder E-Mail, über „Push-Nachrichten abbestellen“ auf unserer Seite oder in den Einstellungen deines Browsers. Der Widerruf gilt ab dann, bisherige Nachrichten bleiben rechtmäßig.</p>
+    <p><strong>Double-Opt-in:</strong> Nach der Anmeldung per E-Mail schicken wir dir eine Bestätigungsmail. Erst wenn du den Link darin anklickst, bekommst du Nachrichten. Bis dahin speichern wir zusätzlich den oben beschriebenen Prüfwert, um Missbrauch des Formulars zu begrenzen. Unbestätigte Anmeldungen löschen wir nach 48 Stunden.</p>
+    <p><strong>Versand:</strong> E-Mails verschicken wir über Cloudflare Email Service (Cloudflare, Inc., siehe Abschnitt 2, Auftragsverarbeitung). Push-Nachrichten stellt der Push-Dienst deines Browserherstellers zu, zum Beispiel Google bei Chrome, Microsoft bei Edge, Mozilla bei Firefox oder Apple bei Safari. Der Inhalt ist verschlüsselt, der Push-Dienst sieht nur die Push-Adresse und den Zeitpunkt. Für den Empfang registriert die Seite in deinem Browser ein kleines Skript (Service Worker), das nur Benachrichtigungen anzeigt.</p>
+    <p>Unsere E-Mails enthalten keine Zählpixel. Links darin tragen nur einen Hinweis auf die Art der Nachricht (zum Beispiel „utm_source=alert“), keine Kennung von dir. Wir geben deine Daten nicht an Mobilfunkanbieter oder andere Dritte weiter.</p>
+    <p><strong>Speicherdauer:</strong> bis du dich abmeldest. Erinnerungen löschen wir nach dem angegebenen Vertragsende. Meldet ein Push-Dienst eine Push-Adresse als ungültig, löschen wir sie sofort.</p>
+  </>
+) : (
+  <>
+    <h2>7. Outage reports and notifications</h2>
+    <h3>“No signal here either”</h3>
+    <p>When you report on an outage page that you have no signal, we store the network, city and time. So nobody can report the same outage several times, we also store a check value (hash) computed from your IP address and a secret key that changes daily. We do not store your IP address itself, and from the next day on the check value can no longer be linked to anyone. We show the number of reports on the outage page. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is detecting outages and showing them to other users. We delete reports after 30 days.</p>
+
+    <h3>Outage alerts and contract-end reminder</h3>
+    <p>You only get these messages if you ask for them. Depending on your choice we store:</p>
+    <ul>
+      <li>for email your email address, for push notifications the push address and keys your browser creates for it,</li>
+      <li>for outage alerts the chosen network and city (or “whole country”),</li>
+      <li>for the reminder the end of your minimum term and, if you checked your places first, the best network there, your data volume and your budget. We do not store your addresses,</li>
+      <li>language, time and wording of your consent as proof, how many messages we sent you and when the last one was.</li>
+    </ul>
+    <p>The legal basis is your consent (Art. 6(1)(a) GDPR, for push notifications also Section 25(1) TDDDG). The contract-end reminder includes a plan recommendation with an affiliate link (see section 5). You can withdraw consent at any time: with the unsubscribe link in every email, with “Stop push notifications” on our site or in your browser settings. Withdrawal applies from then on; earlier messages remain lawful.</p>
+    <p><strong>Double opt-in:</strong> After signing up by email we send you a confirmation email. You only get messages after clicking the link in it. Until then we also store the check value described above to limit abuse of the form. We delete unconfirmed sign-ups after 48 hours.</p>
+    <p><strong>Delivery:</strong> We send emails via Cloudflare Email Service (Cloudflare, Inc., see section 2, data processing agreement). Push notifications are delivered by your browser maker's push service, for example Google for Chrome, Microsoft for Edge, Mozilla for Firefox or Apple for Safari. The content is encrypted; the push service only sees the push address and the time. To receive them, the site registers a small script in your browser (service worker) that only shows notifications.</p>
+    <p>Our emails contain no tracking pixels. Links in them only carry a hint about the kind of message (for example “utm_source=alert”), no identifier of you. We do not pass your data to mobile providers or other third parties.</p>
+    <p><strong>Retention:</strong> until you unsubscribe. We delete reminders after the contract end date you gave. If a push service reports a push address as invalid, we delete it immediately.</p>
+  </>
+)}
