@@ -1,0 +1,67 @@
+---
+// Body of /de-de/familie/ and /en-de/family/: the family check, the share box
+// and the list of family offers we use, with sources (also good for search).
+import Base from "../layouts/Base.astro";
+import Family from "./Family.astro";
+import ShareBox from "./ShareBox.astro";
+import { parseLocale, type Locale } from "../lib/i18n";
+import { familyPath, ts } from "../lib/i18n-share";
+import { FAMILY_OFFERS } from "../lib/family";
+import { formatDate, formatPrice } from "../data/markets";
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const s = ts(locale);
+const country = market.name[lang];
+const offers = FAMILY_OFFERS[market.code] ?? [];
+const money = (v: number) => formatPrice(v, market.currency, lang);
+const cardsText = (o: (typeof offers)[number]) =>
+  o.cards.kind === "same"
+    ? `${money(o.cards.first)}${o.cards.further !== o.cards.first ? ` / ${money(o.cards.further)}` : ""}`
+    : o.cards.options.map((x) => `${x.name} ${money(x.price)}`).join(", ");
+const jsonLd = [{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Netzcheck Familie",
+  applicationCategory: "UtilitiesApplication",
+  operatingSystem: "Web",
+  inLanguage: lang,
+  areaServed: country,
+  offers: { "@type": "Offer", price: "0", priceCurrency: market.currency },
+}];
+---
+<Base locale={locale} title={s.famTitle(country)} description={s.famDesc(country)} altPath={familyPath} jsonLd={jsonLd}>
+  <Family locale={locale} />
+  <ShareBox locale={locale} defaultTitle={s.famShareTitle} />
+  {offers.length > 0 && (
+    <section class="band">
+      <div class="wrap">
+        <h2>{s.famTableH(country)}</h2>
+        <p class="lede">{s.famTableLede}</p>
+        <div class="tablewrap">
+          <table class="famtable">
+            <thead><tr><th>{s.famColProvider}</th><th>{s.famColCards}</th><th>{s.famColMax}</th><th>{s.famColSource}</th></tr></thead>
+            <tbody>
+              {offers.map((o) => (
+                <tr>
+                  <td><strong>{o.brand} {o.cardName}</strong></td>
+                  <td>{cardsText(o)}{o.kids && <><br /><span class="mute small">Kids: {money(o.kids.price)}</span></>}{lang === "de" && <><br /><span class="mute small">{o.note}</span></>}</td>
+                  <td>{o.maxCards}</td>
+                  <td><a href={o.source} rel="nofollow noopener" target="_blank">{new URL(o.source).hostname.replace(/^www\./, "")}</a><br /><span class="mute small">{formatDate(o.checked, lang)}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )}
+</Base>
+
+<style>
+  .tablewrap { overflow-x: auto; }
+  .famtable { width: 100%; border-collapse: collapse; background: var(--white); border-radius: var(--r-m); font-size: 16px; }
+  .famtable th, .famtable td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+  .famtable th { font-size: 14px; color: var(--mute); }
+</style>

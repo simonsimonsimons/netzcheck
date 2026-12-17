@@ -182,6 +182,12 @@ const config = {
     }));
   }
 
+  // Lets the share box (ShareBox.astro) turn the current result into a link and an image.
+  const publish = (detail: unknown) => {
+    (window as any).netzcheckResult = detail; // for listeners that load later
+    document.dispatchEvent(new CustomEvent("netzcheck:result", { detail }));
+  };
+
   let renderId = 0;
   async function render() {
     const id = ++renderId;
@@ -201,6 +207,7 @@ const config = {
     if (!places.length) {
       resultEl.innerHTML = missing.length ? `<div class="net"><div class="spots">${missingHtml}</div></div>` : emptyHtml;
       $("plans").innerHTML = "";
+      publish(null);
       return;
     }
 
@@ -215,6 +222,11 @@ const config = {
       })
       .sort((a, b) => b.total - a.total);
     const best = nets[0];
+    publish({
+      carriers: cfg.carriers.map(({ id, name, color }) => ({ id, name, color })),
+      totals: cfg.carriers.map((c) => nets.find((n) => n.id === c.id)!.total),
+      places: places.map((p) => ({ label: p.label, addr: p.addr, s: p.s! })),
+    });
 
     resultEl.innerHTML = nets.map((n) => {
       const isBest = n === best;

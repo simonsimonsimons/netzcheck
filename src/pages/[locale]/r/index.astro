@@ -1,0 +1,84 @@
+---
+// Shared result: /de-de/r/?t=…&s=…#…
+// The page is static; the result is read from the link in the browser.
+// functions/[locale]/r/index.js puts the scores into the link preview.
+import Base from "../../../layouts/Base.astro";
+import { LOCALES, parseLocale, path, t, type Locale } from "../../../lib/i18n";
+import { familyPath, sharePath, ts } from "../../../lib/i18n-share";
+
+export function getStaticPaths() {
+  return LOCALES.map((locale) => ({ params: { locale } }));
+}
+
+const locale = Astro.params.locale as Locale;
+const { lang, market } = parseLocale(locale);
+const d = t(locale);
+const s = ts(locale);
+const cfg = {
+  lang,
+  carriers: market.carriers,
+  text: { levels: d.levels, of100: s.of100, best: s.cardBest, persons: s.rPersons(0).replace("0", "{n}"), fallback: s.rH1Fallback },
+};
+---
+<Base locale={locale} title={s.rTitle} description={s.rDesc} altPath={sharePath} noindex ogImage={`/og/share-${lang}.png`}>
+  <section class="band field">
+    <div class="wrap">
+      <h1 id="rTitle">{s.rH1Fallback}</h1>
+      <p class="lede" id="rLede">{s.rLede}</p>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap shared" data-r={JSON.stringify(cfg)}>
+      <div class="panel" id="rBoard" aria-live="polite"><p>{s.rEmpty}</p></div>
+      <div class="r-cta">
+        <a class="btn" href={path.home(locale)}>{s.rCta}</a>
+        <a class="btn quiet" href={familyPath(locale)}>{s.rFamilyCta}</a>
+      </div>
+      <p class="small mute">{s.rNote}</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .shared { display: grid; gap: 20px; max-width: 760px; }
+  .r-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+  .r-cta .quiet { color: var(--ink); }
+  :global(.r-row) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--rule); }
+  :global(.r-row:first-child) { border-top: 0; }
+  :global(.r-row.best) { background: var(--yellow); color: #0d1430; margin-inline: -20px; padding-inline: 20px; border-radius: var(--r-s); }
+  :global(.r-score) { font: 800 40px/1 var(--display); text-align: right; }
+  :global(.r-score small) { display: block; font: 400 14px var(--body); }
+  :global(.r-spots) { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
+  :global(.r-spots span) { display: inline-flex; align-items: center; gap: 6px; }
+  :global(.r-places) { margin: 0 0 8px; color: var(--mute); }
+</style>
+
+<script>
+  import { readShareUrl } from "../../../lib/share";
+  import { level } from "../../../lib/coverage";
+
+  const root = document.querySelector<HTMLElement>("[data-r]")!;
+  const cfg = JSON.parse(root.dataset.r!) as { carriers: { id: string; name: string; color: string }[]; text: Record<string, any> };
+  const T = cfg.text;
+  const esc = (v: unknown) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const meter = (v: number) => `<span class="meter" data-l="${level(v)}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
+
+  const snap = readShareUrl(new URL(location.href), cfg.carriers);
+  if (snap) {
+    const title = snap.title || T.fallback;
+    document.getElementById("rTitle")!.textContent = title;
+    document.title = `${title} | Netzcheck`;
+    if (snap.family) document.getElementById("rLede")!.textContent = T.persons.replace("{n}", snap.family);
+    const order = snap.carriers.map((c, i) => ({ c, i, v: snap.totals[i] })).sort((a, b) => b.v - a.v);
+    const placesLine = snap.places.length
+      ? `<p class="r-places">${snap.places.map((p) => esc(p.addr ? `${p.label}: ${p.addr}` : p.label)).join(" · ")}</p>`
+      : "";
+    const extra = snap.extra ? `<p><strong>${esc(snap.extra)}</strong></p>` : "";
+    document.getElementById("rBoard")!.innerHTML = placesLine + extra + order.map(({ c, i, v }, k) => `
+      <div class="r-row${k === 0 ? " best" : ""}">
+        <span class="carrier"><span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}${k === 0 ? `<small class="small" style="font-weight:400">&nbsp;· ${esc(T.best)}</small>` : ""}</span>
+        <span class="r-score">${v}<small>${esc(T.of100)}</small></span>
+        ${snap.places.length ? `<div class="r-spots">${snap.places.map((p) => p.s[i] === undefined ? "" : `<span>${meter(p.s[i])}${esc(p.label)}: ${esc(T.levels[level(p.s[i])])}</span>`).join("")}</div>` : ""}
+      </div>`).join("");
+  }
+</script>
