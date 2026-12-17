@@ -4,7 +4,7 @@
 import Base from "../../../../../layouts/Base.astro";
 import PlanCard from "../../../../../components/PlanCard.astro";
 import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../../../lib/i18n";
-import { cheapestPlan } from "../../../../../data/markets";
+import { cheapestPlan, formatDate } from "../../../../../data/markets";
 import { outageStatus, OUTAGE_THRESHOLD } from "../../../../../data/outages";
 
 export function getStaticPaths() {
@@ -93,7 +93,7 @@ const jsonLd = [
       <ol class="offers" style="margin-top:20px">
         {alternatives.map((p, i) => <PlanCard plan={p} market={market} locale={locale} pick={i === 0} subId={`${locale}-outage-${net.id}-${city.slug}-${i + 1}`} />)}
       </ol>
-      <p class="mute small" style="margin-top:16px">{d.adNote}</p>
+      <p class="mute small" style="margin-top:16px">{d.adNote}{market.plansChecked && ` ${d.pricesChecked(formatDate(market.plansChecked, lang))}`}</p>
       <p style="margin-top:24px"><a class="btn quiet" href={path.home(locale)}>{d.checkCta}</a></p>
     </div>
   </section>

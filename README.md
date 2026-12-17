@@ -2,7 +2,7 @@
 
 Web App, die für bis zu drei Standorte (Zuhause, Arbeit, Büro) die Netzabdeckung pro Mobilfunknetz bewertet und den passenden Handyvertrag empfiehlt, inklusive Discount-Marken wie fraenk, congstar oder Blau. Start in Deutschland, Österreich und der Schweiz, Deutsch und Englisch, auf weitere Länder und Sprachen ausgelegt.
 
-> **Status:** Abdeckung, Tarife, Preise und Störungen sind **Beispieldaten**. Die Adresssuche ist echt (Photon/OpenStreetMap).
+> **Status:** Tarife für Deutschland sind echt (Stand und Quelle je Tarif in `src/data/tariffs/de.ts`). Abdeckung, Störungen und Tarife für Österreich und die Schweiz sind **Beispieldaten**. Die Adresssuche ist echt (Photon/OpenStreetMap).
 
 ## Starten
 
@@ -35,6 +35,7 @@ Einstellungen im Pages-Projekt:
 | Pfad | Inhalt |
 | --- | --- |
 | `src/data/markets.ts` | Länder, Netze, Städte, Tarife (Marke + Trägernetz) |
+| `src/data/tariffs/de.ts` | Echte Tarife Deutschland mit Quelle und Prüfdatum je Tarif |
 | `src/data/outages.ts` | Störungsstatus je Netz und Stadt (Beispiel) |
 | `src/lib/coverage.ts` | Abdeckungsbewertung (Beispiel) und Gesamtwert |
 | `src/lib/i18n.ts` | Locales (`de-de`, `en-at` …), Texte, übersetzte URL-Segmente |
@@ -55,6 +56,10 @@ Alle Seiten werden statisch vorgerendert (175 Seiten im Moment):
 Jede Seite hat Canonical, hreflang-Alternativen (inkl. `x-default`), Open Graph und strukturierte Daten (FAQPage, BreadcrumbList, ItemList/Offer, WebApplication). Sitemap über `@astrojs/sitemap`. Englische Seiten haben englische URL-Segmente (`/en-de/outage/…`).
 
 Neues Land: Markt in `markets.ts` ergänzen und Locales in `i18n.ts` eintragen. Neue Sprache: Wörterbuch in `i18n.ts` ergänzen.
+
+## Tarife aktualisieren
+
+Deutschland: in `src/data/tariffs/de.ts` Preis, GB oder Laufzeit ändern, `source` auf die geprüfte Seite setzen und `TARIFFS_DE_CHECKED` auf das Prüfdatum. Das Datum steht als „Preise geprüft am …“ unter jeder Tarifliste. Aktionspreise: `price` ist der Startpreis, `priceAfter` der Preis danach. Prepaid mit 4-Wochen-Abrechnung bekommt `billing: "4weeks"`, Sortierung und Budget rechnen dann mit 13/12 des Preises. Partnerlinks kommen in `affiliateUrl`, die SubID hängt `offerUrl()` an. Mindestens alle 4 Wochen prüfen, Aktionen enden oft zum Monatswechsel.
 
 ## Nächste Schritte
 
