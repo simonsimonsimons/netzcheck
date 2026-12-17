@@ -35,7 +35,7 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { buildAtlas, cellReader, loadDistricts } from "./atlas-de.mjs";
-import { BITS, CELL, TECH, TILE, TILE_CELLS, locate, techAt, techScore, tileName, toLaea } from "../../src/lib/grid.mjs";
+import { BITS, CELL, TECH, TILE, TILE_CELLS, locate, techAt, techScore, tileName, project } from "../../src/lib/grid.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SOURCES = JSON.parse(readFileSync(join(ROOT, "scripts/coverage/sources.json"), "utf8")).DE;
@@ -165,7 +165,7 @@ function cellOf(schema, r) {
     return Number.isFinite(e) && Number.isFinite(n) ? { e, n } : undefined;
   }
   const lat = Number(String(r[c.lat]).replace(",", ".")), lon = Number(String(r[c.lon]).replace(",", "."));
-  return Number.isFinite(lat) && Number.isFinite(lon) ? toLaea(lat, lon) : undefined;
+  return Number.isFinite(lat) && Number.isFinite(lon) ? project(SOURCES.crs, lat, lon) : undefined;
 }
 
 /** [operator index, technology] pairs a row reports; for the count format [slot, networks]. */
@@ -284,8 +284,8 @@ export async function convert(lines, override = {}) {
 }
 
 /** Area statistics of the count format: share with at least one / all networks, per technology. */
-export function cityCounts(set, lat, lon, networks, radius = CITY_RADIUS_M) {
-  const c = toLaea(lat, lon);
+export function cityCounts(set, lat, lon, networks, radius = CITY_RADIUS_M, crs = "EPSG:3035") {
+  const c = project(crs, lat, lon);
   const out = COUNT_NAMES.map(() => ({ some: 0, all: 0 }));
   let cells = 0, dead = 0;
   for (let n = c.n - radius; n <= c.n + radius; n += CELL) {
@@ -339,8 +339,8 @@ export function estimateOperators(counts, order) {
 }
 
 /** Area statistics for a circle around a city centre. */
-export function cityStats(set, lat, lon, radius = CITY_RADIUS_M, operators = OPERATORS) {
-  const c = toLaea(lat, lon);
+export function cityStats(set, lat, lon, radius = CITY_RADIUS_M, operators = OPERATORS, crs = "EPSG:3035") {
+  const c = project(crs, lat, lon);
   const out = operators.map(() => ({ sum: 0, g5: 0, g4: 0, any: 0 }));
   let cells = 0;
   for (let n = c.n - radius; n <= c.n + radius; n += CELL) {
@@ -449,13 +449,13 @@ function writeOutput(set, header, schema, extra = {}) {
   const geo = JSON.parse(readFileSync(join(ROOT, "src/data/city-geo.json"), "utf8")).DE;
   const networks = SOURCES.networks ?? OPERATORS.length;
   const cities = Object.fromEntries(Object.entries(geo).map(([slug, [lat, lon]]) =>
-    [slug, counts ? cityCounts(set, lat, lon, networks) : cityStats(set, lat, lon)]));
+    [slug, counts ? cityCounts(set, lat, lon, networks, CITY_RADIUS_M, SOURCES.crs) : cityStats(set, lat, lon, CITY_RADIUS_M, OPERATORS, SOURCES.crs)]));
   const meta = {
     stand: SOURCES.stand, source: SOURCES.source, sourceUrl: SOURCES.sourceUrl,
     license: SOURCES.license, licenseUrl: SOURCES.licenseUrl,
     ...(counts ? { kind: "counts", slots: COUNT_NAMES, networks } : { operators: OPERATORS }),
     ...extra,
-    tile: TILE, cell: CELL, tiles: set.tiles.size, cityRadius: CITY_RADIUS_M, cities,
+    crs: SOURCES.crs ?? "EPSG:3035", tile: TILE, cell: CELL, tiles: set.tiles.size, cityRadius: CITY_RADIUS_M, cities,
   };
   mkdirSync(join(ROOT, "src/data/generated"), { recursive: true });
   writeFileSync(join(ROOT, `src/data/generated/coverage-${name}.json`), JSON.stringify(meta, null, 1));

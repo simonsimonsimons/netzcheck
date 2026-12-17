@@ -79,3 +79,50 @@ export const techAt = (cell, op) => (cell >> (op * BITS)) & 0b111;
  * @param {number} tech
  */
 export const techScore = (tech) => [0, 30, 70, 90, 95][tech] ?? 0;
+
+// ETRS89 / UTM zone 32N (EPSG:25832), used by the Bundesnetzagentur grid for all of Germany
+// (cell ids like 100mN58121E7812 = northing 5,812,100 m, easting 781,200 m).
+// Krüger series, accurate to well under a metre across Germany.
+const UTM_K0 = 0.9996;
+const UTM32_LON0 = (9 * Math.PI) / 180;
+const N_ = F / (2 - F);
+const A_ = (A / (1 + N_)) * (1 + N_ ** 2 / 4 + N_ ** 4 / 64);
+const ALPHA = [N_ / 2 - (2 / 3) * N_ ** 2 + (5 / 16) * N_ ** 3, (13 / 48) * N_ ** 2 - (3 / 5) * N_ ** 3, (61 / 240) * N_ ** 3];
+const C_ = (2 * Math.sqrt(N_)) / (1 + N_);
+
+/**
+ * WGS84 (lat, lon in degrees) to EPSG:25832 easting/northing in metres.
+ * @param {number} lat
+ * @param {number} lon
+ * @returns {{ e: number, n: number }}
+ */
+export function toUtm32(lat, lon) {
+  const phi = (lat * Math.PI) / 180;
+  const dl = (lon * Math.PI) / 180 - UTM32_LON0;
+  const s = Math.sin(phi);
+  const t = Math.sinh(Math.atanh(s) - C_ * Math.atanh(C_ * s));
+  const xi = Math.atan2(t, Math.cos(dl));
+  const eta = Math.atanh(Math.sin(dl) / Math.sqrt(1 + t * t));
+  let x = eta, y = xi;
+  ALPHA.forEach((al, j) => {
+    const k = 2 * (j + 1);
+    x += al * Math.cos(k * xi) * Math.sinh(k * eta);
+    y += al * Math.sin(k * xi) * Math.cosh(k * eta);
+  });
+  return { e: 500000 + UTM_K0 * A_ * x, n: UTM_K0 * A_ * y };
+}
+
+/** Grid systems of the datasets; a dataset's meta names its own (default EPSG:3035). */
+export const PROJECTIONS = { "EPSG:3035": toLaea, "EPSG:25832": toUtm32 };
+
+/**
+ * Lat/lon to the grid system of a dataset.
+ * @param {string | undefined} crs
+ * @param {number} lat
+ * @param {number} lon
+ */
+export function project(crs, lat, lon) {
+  const f = PROJECTIONS[crs ?? "EPSG:3035"];
+  if (!f) throw new Error(`Unknown grid system ${crs}`);
+  return f(lat, lon);
+}
