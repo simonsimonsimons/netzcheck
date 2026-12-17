@@ -84,7 +84,7 @@ Neues Land: Markt in `markets.ts` ergänzen und Locales in `i18n.ts` eintragen. 
 
 ## Tarife aktualisieren
 
-Deutschland: in `src/data/tariffs/de.ts` Preis, GB oder Laufzeit ändern, `source` auf die geprüfte Seite setzen und `TARIFFS_DE_CHECKED` auf das Prüfdatum. Das Datum steht als „Preise geprüft am …“ unter jeder Tarifliste. Aktionspreise: `price` ist der Startpreis, `priceAfter` der Preis danach. Prepaid mit 4-Wochen-Abrechnung bekommt `billing: "4weeks"`, Sortierung und Budget rechnen dann mit 13/12 des Preises. Partnerlinks kommen in `affiliateUrl`, die SubID hängt `offerUrl()` an. Mindestens alle 4 Wochen prüfen, Aktionen enden oft zum Monatswechsel.
+Deutschland: in `src/data/tariffs/de.ts` Preis, GB oder Laufzeit ändern, `source` auf die geprüfte Seite setzen und `TARIFFS_DE_CHECKED` auf das Prüfdatum. Das Datum steht als „Preise geprüft am …“ unter jeder Tarifliste. Aktionspreise: `price` ist der Startpreis, `priceAfter` der Preis danach. Prepaid mit 4-Wochen-Abrechnung bekommt `billing: "4weeks"`, Sortierung und Budget rechnen dann mit 13/12 des Preises. „Zum Angebot“ führt auf `url` (Tarifseite des Anbieters). Partnerlinks kommen in `affiliateUrl`, haben Vorrang und bekommen über `offerUrl()` die SubID. Mindestens alle 4 Wochen prüfen, Aktionen enden oft zum Monatswechsel.
 
 ## Nächste Schritte
 
