@@ -1,8 +1,10 @@
-# Builds the coverage tiles from the Bundesnetzagentur data outside of Cloudflare Pages
-# and proposes them as a pull request. Pages then only serves the committed files.
+# Builds the coverage tiles outside of Cloudflare Pages and proposes them as a pull
+# request. Pages then only serves the committed files.
+#   Germany: Bundesnetzagentur, twice a year (update url and stand in scripts/coverage/sources.json first)
+#   Austria: open data of A1, Magenta and Drei, about once a quarter (current files are found automatically)
+#   Switzerland: only logs what the BAKOM layers offer for now (see docs/abdeckungsdaten.md)
 #
-# Run it by hand (Actions > "Abdeckungsdaten aktualisieren" > Run workflow) after
-# updating url and stand in scripts/coverage/sources.json, twice a year.
+# Run it by hand: Actions > "Abdeckungsdaten aktualisieren" > Run workflow.
 name: Abdeckungsdaten aktualisieren
 
 on:
@@ -58,22 +60,43 @@ jobs:
 
       - name: Prüfen
         if: ${{ !inputs.gpkg }}
-        run: node scripts/coverage/selftest.mjs
+        run: node scripts/coverage/selftest.mjs && node scripts/coverage/selftest-at.mjs
 
       - name: CSV ansehen (erste Zeilen, Werte je Spalte)
         if: ${{ !inputs.gpkg }}
         timeout-minutes: 15
         run: node scripts/coverage/build-de.mjs --inspect
 
+      # Until the German file is read correctly, a failure here must not keep Austria from its PR.
       - name: Kacheln und Stadtwerte erzeugen
         if: ${{ !inputs.gpkg }}
         timeout-minutes: 20
+        continue-on-error: true
         run: NODE_OPTIONS=--max-old-space-size=6144 node scripts/coverage/build-de.mjs
+
+      - name: Österreich – Dateien der Betreiber ansehen
+        if: ${{ !cancelled() && !inputs.gpkg }}
+        timeout-minutes: 15
+        continue-on-error: true
+        run: node scripts/coverage/build-at.mjs --inspect
+
+      # A missing operator leaves Austria on sample data; Germany is not affected.
+      - name: Österreich – Kacheln und Stadtwerte erzeugen
+        if: ${{ !cancelled() && !inputs.gpkg }}
+        timeout-minutes: 20
+        continue-on-error: true
+        run: NODE_OPTIONS=--max-old-space-size=6144 node scripts/coverage/build-at.mjs
+
+      - name: Schweiz – Angebot der BAKOM-Ebenen ansehen
+        if: ${{ !cancelled() && !inputs.gpkg }}
+        timeout-minutes: 5
+        continue-on-error: true
+        run: bash scripts/coverage/inspect-ch.sh
 
       - name: Strecken neu berechnen
         if: ${{ !inputs.gpkg }}
         timeout-minutes: 10
-        run: node scripts/routes/build-routes.mjs
+        run: node scripts/routes/build-routes.mjs --auto
 
       - name: Als Pull Request vorschlagen
         if: ${{ !inputs.gpkg }}
@@ -90,7 +113,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git commit -q -m "Abdeckungsdaten Bundesnetzagentur, Datenstand ${stand}"
+          git commit -q -m "Abdeckungsdaten, Datenstand DE ${stand}"
           git push -q origin "$branch"
           body="Erzeugt von ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Kachelzahl und erkannte Spalten stehen im Log des Schritts \"Kacheln und Stadtwerte erzeugen\"."
           if ! gh api "repos/${GITHUB_REPOSITORY}/pulls" -f title="Abdeckungsdaten Datenstand ${stand}" -f head="$branch" -f base=main -f body="$body" --jq .html_url; then

@@ -59,7 +59,7 @@ const config = {
         <p class="small" id="inviteStatus" role="status" aria-live="polite"></p>
       </div>
       {meta
-        ? <p class="sample" style="margin-top:14px">{ct.realNote}</p>
+        ? <p class="sample" style="margin-top:14px">{meta.note?.[lang] ?? ct.realNote}</p>
         : <p class="sample" style="margin-top:14px">{ct.sampleCoverage} {d.sampleNote}</p>}
       {!hasOffers && <p class="sample">{s.famNoData}</p>}
     </div>
