@@ -363,8 +363,22 @@ async function main() {
   try {
     const file = arg("--input") ?? (await download(SOURCES.url, join(ROOT, ".cache/coverage")));
     if (args.includes("--inspect")) {
-      let k = 0;
-      for await (const line of csvLines(file)) { console.log(line); if (++k > 12) break; }
+      // First lines, then how often each value occurs per column over the whole file,
+      // so the meaning of numeric codes (e.g. operator count or bit mask) can be read off.
+      let k = 0, header, split;
+      const hist = [];
+      for await (const line of csvLines(file)) {
+        if (k < 13) console.log(line);
+        if (!header) { split = splitter(guessDelim(line)); header = split(line); header.forEach(() => hist.push(new Map())); k++; continue; }
+        split(line).forEach((v, i) => { const m = hist[i]; if (m && (m.size < 64 || m.has(v))) m.set(v, (m.get(v) ?? 0) + 1); });
+        k++;
+      }
+      console.log(`coverage: ${(k - 1).toLocaleString("en")} rows`);
+      header.forEach((h, i) => {
+        if (hist[i].size >= 64) { console.log(`coverage: column ${h}: 64+ distinct values`); return; }
+        const vals = [...hist[i]].sort((x, y) => (Number(x[0]) - Number(y[0])) || x[0].localeCompare(y[0]));
+        console.log(`coverage: column ${h}: ${vals.map(([v, n]) => `${v}=${n.toLocaleString("en")}`).join(", ")}`);
+      });
       process.exit(0);
     }
     const { set, header, schema } = await convert(csvLines(file), override);

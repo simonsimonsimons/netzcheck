@@ -2,6 +2,7 @@
   "DE": {
     "_update": "Bundesnetzagentur publishes a new release twice a year. Take the link 'Mobilfunkdaten' (CSV in ZIP) from https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/Downloads/start.html and update url and stand.",
     "url": "https://data.bundesnetzagentur.de/Bundesnetzagentur/GIGA/DE/MobilfunkMonitoring/2606/202607_MobilfunkMonitoring.zip",
+    "gpkgUrl": "https://data.bundesnetzagentur.de/Bundesnetzagentur/GIGA/DE/MobilfunkMonitoring/2606/202607_Geodaten_MobilfunkMonitoring.zip",
     "stand": "2026-06",
     "operators": [
       "telekom",
