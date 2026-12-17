@@ -8,6 +8,7 @@ import { coverageMeta } from "../../../../lib/coverage-real";
 import { COVERAGE_TEXT } from "../../../../lib/coverage-text";
 import CoverageSource from "../../../../components/CoverageSource.astro";
 import { formatDate } from "../../../../data/markets";
+import { ROUTE_TEXT, routePath, routeTitle, routesThrough } from "../../../../lib/routes";
 
 export function getStaticPaths() {
   return LOCALES.flatMap((locale) => {
@@ -42,6 +43,7 @@ const desc = kind === "coverage" ? d.coverageDesc(city!.name) : d.plansDesc(net!
 const plans = kind === "plans"
   ? market.plans.filter((p) => p.carrier === id).sort((a, b) => a.price - b.price)
   : nets.length ? market.plans.filter((p) => p.carrier === nets[0].c.id).sort((a, b) => a.price - b.price) : [];
+const cityRoutes = city ? routesThrough(market.code, city.slug) : [];
 const altPath = (l: Locale) => (kind === "coverage" ? path.coverage(l, id) : path.plans(l, id));
 const jsonLd = kind === "plans"
   ? [{
@@ -91,6 +93,10 @@ const jsonLd = kind === "plans"
         {plans.map((p, i) => <PlanCard plan={p} market={market} locale={locale} pick={i === 0} subId={`${locale}-${kind}-${id}-${i + 1}`} />)}
       </ol>
       <p class="mute small" style="margin-top:16px">{d.adNote}{market.plansChecked && ` ${d.pricesChecked(formatDate(market.plansChecked, lang))}`}</p>
+      {cityRoutes.length > 0 && <>
+        <h2 style="margin-top:40px">{ROUTE_TEXT[lang].nav}</h2>
+        <ul class="links">{cityRoutes.map((r) => <li><a href={routePath.route(locale, r.slug)}>{routeTitle(r)}</a></li>)}</ul>
+      </>}
     </div>
   </section>
 </Base>

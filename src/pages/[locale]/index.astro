@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import Checker from "../../components/Checker.astro";
 import Notify from "../../components/Notify.astro";
 import { LOCALES, parseLocale, path, t, type Locale } from "../../lib/i18n";
+import { ROUTE_TEXT, routePath, routeTitle, routesOf } from "../../lib/routes";
 
 export function getStaticPaths() {
   return LOCALES.map((locale) => ({ params: { locale } }));
@@ -12,6 +13,7 @@ const locale = Astro.params.locale as Locale;
 const { lang, market } = parseLocale(locale);
 const d = t(locale);
 const country = market.name[lang];
+const routes = routesOf(market.code);
 const jsonLd = [
   {
     "@context": "https://schema.org",
@@ -48,6 +50,12 @@ const jsonLd = [
       <ul class="links" style="margin-top:14px">
         {market.carriers.map((n) => <li><a href={path.plans(locale, n.id)}>{d.plansH1(n.name)}</a></li>)}
       </ul>
+      {routes.length > 0 && <>
+        <h2 style="margin-top:40px"><a href={routePath.index(locale)}>{ROUTE_TEXT[lang].nav}</a></h2>
+        <ul class="links" style="margin-top:14px">
+          {routes.map((r) => <li><a href={routePath.route(locale, r.slug)}>{routeTitle(r)}</a></li>)}
+        </ul>
+      </>}
     </div>
   </section>
 </Base>
