@@ -1,0 +1,182 @@
+import { MARKETS, type CountryCode, type Lang, type Market } from "../data/markets";
+
+// A locale is language + country, e.g. "de-de", "de-at", "en-ch".
+// Adding a country = add a market in markets.ts + its locales here.
+export const LOCALES = ["de-de", "de-at", "de-ch", "en-de", "en-at", "en-ch"] as const;
+export type Locale = (typeof LOCALES)[number];
+export const DEFAULT_LOCALE: Locale = "de-de";
+
+export function parseLocale(locale: string): { lang: Lang; country: CountryCode; market: Market } {
+  const [lang, cc] = locale.split("-");
+  const country = cc.toUpperCase() as CountryCode;
+  return { lang: lang as Lang, country, market: MARKETS[country] };
+}
+
+/** hreflang value, e.g. "de-AT" */
+export const hreflang = (locale: Locale) => {
+  const [l, c] = locale.split("-");
+  return `${l}-${c.toUpperCase()}`;
+};
+
+// Translated URL segments, so English pages get English keywords in the path.
+export const SEG = {
+  outage: { de: "stoerung", en: "outage" },
+  coverage: { de: "netzabdeckung", en: "coverage" },
+  plans: { de: "tarife", en: "plans" },
+} as const;
+
+export const path = {
+  home: (loc: Locale) => `/${loc}/`,
+  outages: (loc: Locale) => `/${loc}/${SEG.outage[parseLocale(loc).lang]}/`,
+  outage: (loc: Locale, carrier: string, city: string) =>
+    `/${loc}/${SEG.outage[parseLocale(loc).lang]}/${carrier}/${city}/`,
+  coverage: (loc: Locale, city: string) => `/${loc}/${SEG.coverage[parseLocale(loc).lang]}/${city}/`,
+  plans: (loc: Locale, carrier: string) => `/${loc}/${SEG.plans[parseLocale(loc).lang]}/${carrier}/`,
+};
+
+/** Locales of the same country, used for hreflang alternates. */
+export const sameCountry = (loc: Locale) => LOCALES.filter((l) => l.endsWith(loc.slice(-2)));
+
+const de = {
+  siteName: "Netzcheck",
+  navCheck: "Standorte prüfen",
+  navOutages: "Störungen",
+  sample: "Beispieldaten",
+  homeTitle: (c: string) => `Bester Handyvertrag für deine Orte in ${c} | Netzcheck`,
+  homeDesc: (c: string) =>
+    `Prüfe Netzabdeckung von Telekom, Vodafone, O2 und Discountern an Zuhause, Arbeit und Büro und finde den Handyvertrag, der in ${c} überall Empfang hat.`,
+  h1: "Das Netz, das an allen deinen Orten funkt",
+  lede: "Gib bis zu drei Adressen ein. Wir bewerten jedes Netz an jedem Ort und empfehlen den Vertrag, der dort wirklich Empfang hat.",
+  home: "Zuhause",
+  work: "Arbeit",
+  office: "Büro",
+  dataVol: "Datenvolumen",
+  budget: "Budget pro Monat",
+  go: "Abdeckung prüfen",
+  addrPh: "Straße, Hausnummer, Ort",
+  sampleNote: "Abdeckungswerte und Tarife sind derzeit Beispieldaten. Echte Netzdaten folgen.",
+  net: "Netz",
+  overall: "Gesamt",
+  plan: "Passender Vertrag",
+  bestNet: "Bestes Netz für deine Orte",
+  weakAt: "schwach bei",
+  noWeak: "überall mindestens gut",
+  empty: "Gib mindestens eine Adresse ein.",
+  levels: ["schwach", "mäßig", "gut", "sehr gut"],
+  perMonth: "/ Monat",
+  unlimited: "unbegrenzt",
+  noPlan: "kein Tarif mit genug Volumen",
+  overBudget: "über Budget",
+  onNet: "im Netz von",
+  term: "Mindestlaufzeit",
+  months: "Monate",
+  none: "keine",
+  outagesTitle: (c: string) => `Handy-Störungen ${c} aktuell: Telekom, Vodafone, O2 | Netzcheck`,
+  outagesH1: (c: string) => `Aktuelle Netzstörungen in ${c}`,
+  outagesDesc: (c: string) =>
+    `Aktuelle Mobilfunk-Störungen in ${c} nach Netz und Stadt, mit Tarifen in Netzen, die gerade funktionieren.`,
+  outageTitle: (n: string, c: string) => `${n} Störung ${c} heute: aktueller Status & Alternative | Netzcheck`,
+  outageH1: (n: string, c: string) => `${n} Störung in ${c}`,
+  outageDesc: (n: string, c: string) =>
+    `Hat ${n} in ${c} gerade Probleme? Aktueller Status, Meldungen der letzten 24 Stunden und Tarife in Netzen ohne Störung.`,
+  statusActive: "Störung gemeldet",
+  statusOk: "Keine bekannte Störung",
+  reports24: "Meldungen in den letzten 24 Stunden",
+  report: "Problem melden",
+  reportThanks: "Danke, deine Meldung ist eingegangen.",
+  alternatives: (c: string) => `Alternativen ohne Störung in ${c}`,
+  otherCities: "Andere Städte",
+  otherNets: "Andere Netze in dieser Stadt",
+  faq: "Häufige Fragen",
+  faqItems: (n: string, c: string): [string, string][] => [
+    [`Was tun bei einer ${n} Störung in ${c}?`, `Starte dein Handy neu, prüfe den Flugmodus und ob die Störung hier gemeldet ist. Bei längeren Ausfällen hilft WLAN-Call oder ein Zweit-Tarif in einem anderen Netz.`],
+    [`Kann ich wegen häufiger Funklöcher meinen Vertrag kündigen?`, `In Deutschland gibt es bei erheblichen, dauerhaften Abweichungen der Leistung unter Umständen ein Sonderkündigungsrecht. Dokumentiere die Ausfälle mit Datum und Ort.`],
+    [`Welches Netz ist in ${c} am besten?`, `Das hängt von der Straße ab. Prüfe deine Adressen mit unserem Standort-Check.`],
+  ],
+  coverageTitle: (c: string) => `Netzabdeckung ${c}: Telekom, Vodafone & O2 im Vergleich | Netzcheck`,
+  coverageH1: (c: string) => `Netzabdeckung in ${c} im Vergleich`,
+  coverageDesc: (c: string) => `Welches Handynetz ist in ${c} am besten? Abdeckung pro Netz und passende Tarife, inklusive Discounter.`,
+  plansTitle: (n: string) => `Tarife im ${n}-Netz inkl. Discounter | Netzcheck`,
+  plansH1: (n: string) => `Handytarife im ${n}-Netz`,
+  plansDesc: (n: string) => `Alle Tarife im ${n}-Netz, von ${n} selbst und von Discount-Marken, sortiert nach Preis.`,
+  checkCta: "Deine Adressen prüfen",
+  coverageNav: "Netzabdeckung nach Stadt",
+  plansNav: "Tarife nach Netz",
+  allOutagesNav: "Störungen nach Netz und Stadt",
+  footer: "Netzcheck ist unabhängig und nicht mit den genannten Netzbetreibern verbunden.",
+  langName: "Deutsch",
+};
+
+type Dict = typeof de;
+
+const en: Dict = {
+  siteName: "Netzcheck",
+  navCheck: "Check places",
+  navOutages: "Outages",
+  sample: "Sample data",
+  homeTitle: (c) => `Best mobile plan for your places in ${c} | Netzcheck`,
+  homeDesc: (c) =>
+    `Check network coverage at home, work and office and find the mobile plan that has signal everywhere you go in ${c}.`,
+  h1: "The network that works at all your places",
+  lede: "Enter up to three addresses. We rate every network at every place and recommend the plan that actually has signal there.",
+  home: "Home",
+  work: "Work",
+  office: "Office",
+  dataVol: "Data volume",
+  budget: "Monthly budget",
+  go: "Check coverage",
+  addrPh: "Street, number, city",
+  sampleNote: "Coverage values and plans are sample data for now. Real network data will follow.",
+  net: "Network",
+  overall: "Overall",
+  plan: "Matching plan",
+  bestNet: "Best network for your places",
+  weakAt: "weak at",
+  noWeak: "at least good everywhere",
+  empty: "Enter at least one address.",
+  levels: ["weak", "fair", "good", "very good"],
+  perMonth: "/ month",
+  unlimited: "unlimited",
+  noPlan: "no plan with enough data",
+  overBudget: "over budget",
+  onNet: "on the network of",
+  term: "Minimum term",
+  months: "months",
+  none: "none",
+  outagesTitle: (c) => `Mobile network outages in ${c} right now | Netzcheck`,
+  outagesH1: (c) => `Current network outages in ${c}`,
+  outagesDesc: (c) => `Current mobile outages in ${c} by network and city, with plans on networks that work right now.`,
+  outageTitle: (n, c) => `${n} outage ${c} today: live status & alternative | Netzcheck`,
+  outageH1: (n, c) => `${n} outage in ${c}`,
+  outageDesc: (n, c) =>
+    `Is ${n} down in ${c}? Current status, reports from the last 24 hours and plans on networks without an outage.`,
+  statusActive: "Outage reported",
+  statusOk: "No known outage",
+  reports24: "reports in the last 24 hours",
+  report: "Report a problem",
+  reportThanks: "Thanks, your report was received.",
+  alternatives: (c) => `Alternatives without outage in ${c}`,
+  otherCities: "Other cities",
+  otherNets: "Other networks in this city",
+  faq: "FAQ",
+  faqItems: (n, c) => [
+    [`What to do during a ${n} outage in ${c}?`, `Restart your phone, check airplane mode and whether the outage is reported here. For longer outages, Wi-Fi calling or a second plan on another network helps.`],
+    [`Can I cancel my contract because of frequent dead spots?`, `In some countries, significant and lasting performance gaps can give you a special right to cancel. Keep a log of outages with date and place.`],
+    [`Which network is best in ${c}?`, `It depends on the street. Check your addresses with our location check.`],
+  ],
+  coverageTitle: (c) => `Network coverage in ${c} compared | Netzcheck`,
+  coverageH1: (c) => `Network coverage in ${c} compared`,
+  coverageDesc: (c) => `Which mobile network is best in ${c}? Coverage per network and matching plans, including discount brands.`,
+  plansTitle: (n) => `Plans on the ${n} network incl. discount brands | Netzcheck`,
+  plansH1: (n) => `Mobile plans on the ${n} network`,
+  plansDesc: (n) => `All plans on the ${n} network, from ${n} itself and discount brands, sorted by price.`,
+  checkCta: "Check your addresses",
+  coverageNav: "Coverage by city",
+  plansNav: "Plans by network",
+  allOutagesNav: "Outages by network and city",
+  footer: "Netzcheck is independent and not affiliated with the carriers named.",
+  langName: "English",
+};
+
+export const DICT: Record<Lang, Dict> = { de, en };
+export const t = (locale: Locale) => DICT[parseLocale(locale).lang];

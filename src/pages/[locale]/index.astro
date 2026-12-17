@@ -1,0 +1,47 @@
+---
+import Base from "../../layouts/Base.astro";
+import Checker from "../../components/Checker.astro";
+import { LOCALES, parseLocale, path, t, type Locale } from "../../lib/i18n";
+
+export function getStaticPaths() {
+  return LOCALES.map((locale) => ({ params: { locale } }));
+}
+
+const locale = Astro.params.locale as Locale;
+const { lang, market } = parseLocale(locale);
+const d = t(locale);
+const country = market.name[lang];
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "Netzcheck",
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Web",
+    inLanguage: lang,
+    areaServed: country,
+    offers: { "@type": "Offer", price: "0", priceCurrency: market.currency },
+  },
+];
+---
+<Base locale={locale} title={d.homeTitle(country)} description={d.homeDesc(country)} altPath={path.home} alternates={LOCALES.slice()} jsonLd={jsonLd}>
+  <Checker locale={locale} />
+  <section class="band">
+    <div class="wrap">
+      <h2>{d.allOutagesNav}</h2>
+      <ul class="links" style="margin-top:14px">
+        {market.cities.flatMap((c) => market.carriers.map((n) => (
+          <li><a href={path.outage(locale, n.id, c.slug)}>{d.outageH1(n.name, c.name)}</a></li>
+        )))}
+      </ul>
+      <h2 style="margin-top:32px">{d.coverageNav}</h2>
+      <ul class="links" style="margin-top:14px">
+        {market.cities.map((c) => <li><a href={path.coverage(locale, c.slug)}>{c.name}</a></li>)}
+      </ul>
+      <h2 style="margin-top:32px">{d.plansNav}</h2>
+      <ul class="links" style="margin-top:14px">
+        {market.carriers.map((n) => <li><a href={path.plans(locale, n.id)}>{d.plansH1(n.name)}</a></li>)}
+      </ul>
+    </div>
+  </section>
+</Base>

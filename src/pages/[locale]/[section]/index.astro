@@ -1,0 +1,41 @@
+---
+// Outage overview per country: /de-de/stoerung/, /en-de/outage/
+import Base from "../../../layouts/Base.astro";
+import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../lib/i18n";
+import { outageStatus } from "../../../data/outages";
+
+export function getStaticPaths() {
+  return LOCALES.map((locale) => ({ params: { locale, section: SEG.outage[parseLocale(locale).lang] } }));
+}
+
+const locale = Astro.params.locale as Locale;
+const { lang, market } = parseLocale(locale);
+const d = t(locale);
+const country = market.name[lang];
+const rows = market.cities
+  .flatMap((city) => market.carriers.map((c) => ({ city, c, st: outageStatus(market.code, c.id, city.slug) })))
+  .sort((a, b) => Number(b.st.active) - Number(a.st.active) || b.st.reports24h - a.st.reports24h);
+---
+<Base locale={locale} title={d.outagesTitle(country)} description={d.outagesDesc(country)} altPath={path.outages}>
+  <section class="band">
+    <div class="wrap">
+      <span class="tag">{d.sample}</span>
+      <h1 style="margin-top:14px">{d.outagesH1(country)}</h1>
+      <p class="lede">{d.outagesDesc(country)}</p>
+      <div class="list">
+        {rows.map(({ city, c, st }) => (
+          <a class="card row" href={path.outage(locale, c.id, city.slug)}>
+            <span class="net"><span class="dot" style={`background:${c.color}`}></span>{c.name} · {city.name}</span>
+            <span class="mute small">{st.reports24h} {d.reports24}</span>
+            <span class:list={["tag", { ok: !st.active }]}>{st.active ? d.statusActive : d.statusOk}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .list { display: grid; gap: 10px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; text-decoration: none; }
+  .row .tag { grid-row: 1 / span 2; grid-column: 2; }
+</style>

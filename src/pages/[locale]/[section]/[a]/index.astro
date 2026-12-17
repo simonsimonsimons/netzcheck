@@ -1,0 +1,84 @@
+---
+// Coverage per city (/de-de/netzabdeckung/berlin/) and plans per carrier (/de-de/tarife/o2/).
+import Base from "../../../../layouts/Base.astro";
+import PlanCard from "../../../../components/PlanCard.astro";
+import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../../lib/i18n";
+import { sampleScore, level } from "../../../../lib/coverage";
+
+export function getStaticPaths() {
+  return LOCALES.flatMap((locale) => {
+    const { lang, market } = parseLocale(locale);
+    return [
+      ...market.cities.map((city) => ({ params: { locale, section: SEG.coverage[lang], a: city.slug }, props: { kind: "coverage" as const, id: city.slug } })),
+      ...market.carriers.map((c) => ({ params: { locale, section: SEG.plans[lang], a: c.id }, props: { kind: "plans" as const, id: c.id } })),
+    ];
+  });
+}
+
+const { kind, id } = Astro.props;
+const locale = Astro.params.locale as Locale;
+const { market } = parseLocale(locale);
+const d = t(locale);
+
+const city = market.cities.find((c) => c.slug === id);
+const net = market.carriers.find((c) => c.id === id);
+const nets = city
+  ? market.carriers
+      .map((c) => ({ c, s: sampleScore(city.name, c.id) }))
+      .sort((a, b) => b.s - a.s)
+  : [];
+const title = kind === "coverage" ? d.coverageTitle(city!.name) : d.plansTitle(net!.name);
+const desc = kind === "coverage" ? d.coverageDesc(city!.name) : d.plansDesc(net!.name);
+const plans = kind === "plans"
+  ? market.plans.filter((p) => p.carrier === id).sort((a, b) => a.price - b.price)
+  : nets.length ? market.plans.filter((p) => p.carrier === nets[0].c.id).sort((a, b) => a.price - b.price) : [];
+const altPath = (l: Locale) => (kind === "coverage" ? path.coverage(l, id) : path.plans(l, id));
+const jsonLd = kind === "plans"
+  ? [{
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      name: d.plansH1(net!.name),
+      itemListElement: plans.map((p, i) => ({
+        "@type": "ListItem", position: i + 1,
+        item: { "@type": "Product", name: `${p.brand} ${p.name}`, brand: p.brand,
+          offers: { "@type": "Offer", price: p.price.toFixed(2), priceCurrency: market.currency } },
+      })),
+    }]
+  : [];
+---
+<Base locale={locale} title={title} description={desc} altPath={altPath} jsonLd={jsonLd}>
+  <section class="band">
+    <div class="wrap">
+      <span class="tag">{d.sample}</span>
+      <h1 style="margin-top:14px">{kind === "coverage" ? d.coverageH1(city!.name) : d.plansH1(net!.name)}</h1>
+      <p class="lede">{desc}</p>
+      {kind === "coverage" && (
+        <div class="card bars">
+          {nets.map(({ c, s }) => (
+            <div class="bar">
+              <span class="net"><span class="dot" style={`background:${c.color}`}></span>{c.name}</span>
+              <span class="track"><span style={`width:${s}%;background:${c.color}`}></span></span>
+              <span class="mute small">{d.levels[level(s)]} · {s}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <p style="margin-top:20px"><a class="btn" href={path.home(locale)}>{d.checkCta}</a></p>
+    </div>
+  </section>
+  <section class="band dark">
+    <div class="wrap">
+      <h2>{kind === "coverage" ? `${d.plan}: ${nets[0].c.name}` : d.plansH1(net!.name)}</h2>
+      <div class="cards" style="margin-top:20px">
+        {plans.map((p, i) => <PlanCard plan={p} market={market} locale={locale} highlight={i === 0} />)}
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .bars { display: grid; gap: 14px; }
+  .bar { display: grid; grid-template-columns: 130px minmax(0, 1fr) 110px; gap: 12px; align-items: center; }
+  .track { height: 14px; background: var(--soft); border-radius: 7px; overflow: hidden; }
+  .track span { display: block; height: 100%; }
+  @media (max-width: 520px) { .bar { grid-template-columns: minmax(0, 1fr) auto; } .track { grid-column: 1 / -1; } }
+</style>

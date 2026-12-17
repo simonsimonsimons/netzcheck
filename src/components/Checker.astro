@@ -1,0 +1,185 @@
+---
+import { t, parseLocale, type Locale } from "../lib/i18n";
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const d = t(locale);
+const { lang, market } = parseLocale(locale);
+const places = [d.home, d.work, d.office];
+// Everything the client script needs, serialized once.
+const config = {
+  lang,
+  country: market.code,
+  currency: market.currency,
+  carriers: market.carriers,
+  plans: market.plans,
+  text: {
+    net: d.net, overall: d.overall, plan: d.plan, bestNet: d.bestNet, weakAt: d.weakAt, noWeak: d.noWeak,
+    empty: d.empty, levels: d.levels, perMonth: d.perMonth, unlimited: d.unlimited, noPlan: d.noPlan,
+    overBudget: d.overBudget, onNet: d.onNet, term: d.term, months: d.months, none: d.none, places,
+  },
+};
+---
+<section class="band">
+  <div class="wrap grid2">
+    <div>
+      <span class="tag">{d.sample}</span>
+      <h1 style="margin-top:14px">{d.h1}</h1>
+      <p class="lede">{d.lede}</p>
+      <form id="checker" class="card" autocomplete="off" data-config={JSON.stringify(config)}>
+        {places.map((label, i) => (
+          <div class="field">
+            <label for={`addr${i}`}>{label}</label>
+            <div class="acw">
+              <input type="text" id={`addr${i}`} name={`addr${i}`} placeholder={d.addrPh} role="combobox"
+                aria-autocomplete="list" aria-expanded="false" aria-controls={`list${i}`} />
+              <ul class="ac" id={`list${i}`} role="listbox" hidden></ul>
+            </div>
+          </div>
+        ))}
+        <div class="prefs">
+          <div><label for="gb">{d.dataVol}: <output id="gbOut"></output></label><input type="range" id="gb" min="5" max="200" step="5" value="30" /></div>
+          <div><label for="budget">{d.budget}: <output id="budgetOut"></output></label><input type="range" id="budget" min="5" max="80" step="5" value="35" /></div>
+        </div>
+        <button class="btn" type="submit">{d.go}</button>
+        <p class="mute small">{d.sampleNote}</p>
+      </form>
+    </div>
+    <div class="card matrix" id="result" aria-live="polite"><p class="mute">{d.empty}</p></div>
+  </div>
+</section>
+<section class="band dark" id="plansBand" hidden>
+  <div class="wrap">
+    <h2>{d.plan}</h2>
+    <div class="cards" id="plans" style="margin-top:20px"></div>
+  </div>
+</section>
+
+<style>
+  form { display: grid; gap: 14px; }
+  label { font-weight: 600; font-size: 15px; display: block; margin-bottom: 4px; }
+  input[type="text"] { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--panel); color: var(--ink); }
+  input[type="range"] { width: 100%; accent-color: var(--red); min-height: 44px; }
+  .prefs { display: flex; flex-wrap: wrap; gap: 16px; }
+  .prefs > div { flex: 1 1 160px; }
+  .acw { position: relative; }
+  .matrix { overflow-x: auto; }
+</style>
+<style is:global>
+  .ac { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); max-height: 320px; overflow: auto; }
+  .ac li { padding: 10px 12px; border-radius: 6px; cursor: pointer; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+  .ac li small { color: var(--mute); font-size: 13px; }
+  .ac li[aria-selected="true"] { background: var(--soft); }
+  .mx { display: grid; min-width: 520px; }
+  .mx > div { padding: 12px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  .mx .h { font-weight: 600; font-size: 14px; color: var(--mute); }
+  .mx .best { background: var(--soft); }
+  .mx .tot { font: 700 22px "Inter Tight", Inter, sans-serif; }
+  .bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 28px; }
+  .bars b { width: 7px; border-radius: 2px; background: var(--line); }
+  .bars b.on { background: var(--ink); }
+  .bars.weak b.on { background: var(--red); }
+  .sc { font-size: 13px; color: var(--mute); }
+  .winner { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
+  .winner strong { font: 700 clamp(22px, 3vw, 30px) "Inter Tight", Inter, sans-serif; }
+  .plan.top { background: #fff; color: #0b0c0d; }
+  .plan .sc { color: inherit; opacity: .75; }
+</style>
+
+<script>
+  import { sampleScore, level, overall } from "../lib/coverage";
+  import { attachAutocomplete } from "../scripts/autocomplete";
+  import type { Plan, Carrier } from "../data/markets";
+
+  const form = document.getElementById("checker") as HTMLFormElement;
+  const cfg = JSON.parse(form.dataset.config!) as {
+    lang: "de" | "en"; country: string; currency: string; carriers: Carrier[]; plans: Plan[];
+    text: Record<string, any>;
+  };
+  const T = cfg.text;
+  const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
+  const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const money = (v: number) => new Intl.NumberFormat(cfg.lang === "de" ? "de-DE" : "en-GB", { style: "currency", currency: cfg.currency }).format(v);
+  const STORE = `netzcheck:${cfg.country}`;
+
+  const inputs = [0, 1, 2].map((i) => $<HTMLInputElement>(`addr${i}`));
+  const gb = $<HTMLInputElement>("gb"), budget = $<HTMLInputElement>("budget");
+
+  // Restore the visitor's last inputs (kept only in their browser).
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
+    inputs.forEach((el, i) => (el.value = saved.addr?.[i] ?? ""));
+    if (saved.gb) gb.value = saved.gb;
+    if (saved.budget) budget.value = saved.budget;
+  } catch {}
+  const persist = () => {
+    try { localStorage.setItem(STORE, JSON.stringify({ addr: inputs.map((e) => e.value), gb: gb.value, budget: budget.value })); } catch {}
+  };
+
+  const bars = (s: number) => {
+    const l = level(s);
+    return `<span class="bars${l === 0 ? " weak" : ""}" aria-hidden="true">${[8, 14, 20, 28].map((h, i) => `<b class="${i <= l ? "on" : ""}" style="height:${h}px"></b>`).join("")}</span>`;
+  };
+
+  function planFor(carrierId: string, minGb: number, maxPrice: number) {
+    const ok = cfg.plans.filter((p) => p.carrier === carrierId && (p.gb === 0 || p.gb >= minGb)).sort((a, b) => a.price - b.price);
+    return ok.find((p) => p.price <= maxPrice) ?? ok[0];
+  }
+
+  function render() {
+    $("gbOut").textContent = `${gb.value} GB`;
+    $("budgetOut").textContent = money(+budget.value);
+    const places = inputs.map((el, i) => ({ label: T.places[i], addr: el.value.trim() })).filter((p) => p.addr);
+    const res = $("result"), plansEl = $("plans");
+    $("plansBand").hidden = !places.length;
+    if (!places.length) { res.innerHTML = `<p class="mute">${esc(T.empty)}</p>`; plansEl.innerHTML = ""; return; }
+
+    const nets = cfg.carriers.map((c) => {
+      const s = places.map((p) => sampleScore(p.addr, c.id));
+      return { ...c, s, total: overall(s), plan: planFor(c.id, +gb.value, +budget.value) };
+    });
+    const best = nets.reduce((a, b) => (b.total > a.total ? b : a));
+    const cols = `minmax(110px,1.2fr) repeat(${places.length},minmax(90px,1fr)) minmax(64px,.6fr) minmax(150px,1.3fr)`;
+    let h = `<div class="mx" style="grid-template-columns:${cols}"><div class="h">${esc(T.net)}</div>`;
+    h += places.map((p) => `<div class="h">${esc(p.label)}<span class="sc">${esc(p.addr)}</span></div>`).join("");
+    h += `<div class="h">${esc(T.overall)}</div><div class="h">${esc(T.plan)}</div>`;
+    for (const n of nets) {
+      const b = n === best ? ' class="best"' : "";
+      h += `<div${b}><span class="net"><span class="dot" style="background:${esc(n.color)}"></span>${esc(n.name)}</span></div>`;
+      h += n.s.map((s) => `<div${b}>${bars(s)}<span class="sc">${esc(T.levels[level(s)])} · ${s}</span></div>`).join("");
+      h += `<div${b}><span class="tot">${n.total}</span></div>`;
+      h += n.plan
+        ? `<div${b}><strong>${esc(n.plan.brand)} · ${esc(n.plan.name)}</strong><span class="sc">${esc(money(n.plan.price))} ${esc(T.perMonth)} · ${n.plan.gb ? n.plan.gb + " GB" : esc(T.unlimited)}${n.plan.price > +budget.value ? " · " + esc(T.overBudget) : ""}</span></div>`
+        : `<div${b}><span class="sc">${esc(T.noPlan)}</span></div>`;
+    }
+    h += "</div>";
+    const weak = places.filter((_, i) => best.s[i] < 60).map((p) => p.label);
+    h += `<div class="winner"><span class="mute">${esc(T.bestNet)}</span><strong>${esc(best.name)}${best.plan ? " · " + esc(best.plan.brand) + " " + esc(best.plan.name) : ""}</strong><span class="mute">${weak.length ? esc(T.weakAt) + " " + esc(weak.join(", ")) : esc(T.noWeak)}</span></div>`;
+    res.innerHTML = h;
+
+    // Plan cards: best network quality first, then price; within budget first.
+    const rank = new Map(nets.map((n) => [n.id, n.total]));
+    const fits = cfg.plans.filter((p) => p.gb === 0 || p.gb >= +gb.value)
+      .sort((a, b) => rank.get(b.carrier)! - rank.get(a.carrier)! || a.price - b.price);
+    const shown = [...fits.filter((p) => p.price <= +budget.value), ...fits.filter((p) => p.price > +budget.value)].slice(0, 6);
+    plansEl.innerHTML = shown.length ? shown.map((p, i) => {
+      const c = cfg.carriers.find((x) => x.id === p.carrier)!;
+      return `<article class="plan${i === 0 && p.price <= +budget.value ? " top" : ""}">
+        <span class="net"><span class="dot" style="background:${esc(c.color)}"></span>${esc(p.brand)} · ${esc(p.name)}</span>
+        <span class="sc">${esc(T.onNet)} ${esc(c.name)}</span>
+        <span class="price">${esc(money(p.price))} <small>${esc(T.perMonth)}</small></span>
+        <ul><li>${p.gb ? p.gb + " GB" : esc(T.unlimited)}</li><li>${esc(T.term)}: ${p.termMonths > 1 ? p.termMonths + " " + esc(T.months) : esc(T.none)}</li><li>${esc(T.overall)}: ${rank.get(p.carrier)}/100</li></ul>
+      </article>`;
+    }).join("") : `<p>${esc(T.noPlan)}</p>`;
+  }
+
+  inputs.forEach((el, i) =>
+    attachAutocomplete(el, $(`list${i}`) as HTMLUListElement, { lang: cfg.lang, country: cfg.country }, () => {
+      persist(); render();
+      const next = inputs[i + 1]; if (next && !next.value) next.focus();
+    }),
+  );
+  form.addEventListener("input", () => { persist(); render(); });
+  form.addEventListener("submit", (e) => { e.preventDefault(); persist(); render(); });
+  render();
+</script>

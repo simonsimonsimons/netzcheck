@@ -1,0 +1,37 @@
+---
+// Entry page: sends visitors to their language and country, and lists all
+// versions as plain links for search engines and visitors without JavaScript.
+import { LOCALES, hreflang, parseLocale, t } from "../lib/i18n";
+const site = Astro.site!;
+---
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Netzcheck: bester Handyvertrag für deine Orte</title>
+    <meta name="description" content="Finde den Handyvertrag mit der besten Netzabdeckung an Zuhause, Arbeit und Büro. Deutschland, Österreich, Schweiz." />
+    {LOCALES.map((l) => <link rel="alternate" hreflang={hreflang(l)} href={new URL(`/${l}/`, site).href} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL("/", site).href} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (function () {
+        var locales = ["de-de","de-at","de-ch","en-de","en-at","en-ch"];
+        var nav = (navigator.languages || [navigator.language || "de-DE"]).map(function (x) { return x.toLowerCase(); });
+        var pick = null;
+        for (var i = 0; i < nav.length && !pick; i++) {
+          if (locales.indexOf(nav[i]) > -1) pick = nav[i];
+          else if (nav[i] === "de") pick = "de-de";
+          else if (nav[i].slice(0, 2) === "en") pick = "en-de";
+        }
+        location.replace("/" + (pick || "de-de") + "/");
+      })();
+    </script>
+  </head>
+  <body style="font-family:system-ui,sans-serif;padding:24px">
+    <h1>Netzcheck</h1>
+    <ul>
+      {LOCALES.map((l) => <li><a href={`/${l}/`} hreflang={hreflang(l)}>{parseLocale(l).market.name[parseLocale(l).lang]} · {t(l).langName}</a></li>)}
+    </ul>
+  </body>
+</html>

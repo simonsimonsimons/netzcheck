@@ -1,0 +1,20 @@
+---
+import { carrier, formatPrice, type Market, type Plan } from "../data/markets";
+import { t, type Locale } from "../lib/i18n";
+
+interface Props { plan: Plan; market: Market; locale: Locale; highlight?: boolean }
+const { plan, market, locale, highlight = false } = Astro.props;
+const d = t(locale);
+const c = carrier(market, plan.carrier);
+const lang = locale.startsWith("de") ? "de" : "en";
+---
+<article class="plan" style={highlight ? "background:#fff;color:#0b0c0d" : undefined}>
+  <span class="net"><span class="dot" style={`background:${c.color}`}></span>{plan.brand} · {plan.name}</span>
+  <span class="small" style="opacity:.75">{d.onNet} {c.name}</span>
+  <span class="price">{formatPrice(plan.price, market.currency, lang)} <small>{d.perMonth}</small></span>
+  <ul>
+    <li>{plan.gb ? `${plan.gb} GB` : d.unlimited}</li>
+    <li>{d.term}: {plan.termMonths > 1 ? `${plan.termMonths} ${d.months}` : d.none}</li>
+    {plan.fiveG && <li>5G</li>}
+  </ul>
+</article>

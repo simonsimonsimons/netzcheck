@@ -1,0 +1,66 @@
+---
+import { LOCALES, hreflang, parseLocale, path, sameCountry, t, type Locale } from "../lib/i18n";
+import "../styles/global.css";
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  /** builds this page's URL for another locale, for hreflang alternates */
+  altPath: (l: Locale) => string;
+  jsonLd?: object[];
+  /** locales that have this page; country-specific pages only exist in their country's languages */
+  alternates?: Locale[];
+}
+
+const { locale, title, description, altPath, jsonLd = [], alternates = sameCountry(locale) } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const d = t(locale);
+const site = Astro.site!;
+const canonical = new URL(altPath(locale), site).href;
+const langSwitch = LOCALES.filter((l) => l.endsWith(locale.slice(-2)));
+const countrySwitch = LOCALES.filter((l) => l.startsWith(lang));
+---
+<!doctype html>
+<html lang={hreflang(locale)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {alternates.map((l) => <link rel="alternate" hreflang={hreflang(l)} href={new URL(altPath(l), site).href} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL(altPath(alternates[0]), site).href} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={hreflang(locale).replace("-", "_")} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {jsonLd.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="logo" href={path.home(locale)}><span class="sig" aria-hidden="true"><b></b><b></b><b></b><b></b></span>Netzcheck</a>
+        <nav>
+          <a href={path.home(locale)}>{d.navCheck}</a>
+          <a href={path.outages(locale)}>{d.navOutages}</a>
+        </nav>
+        <details class="switch">
+          <summary>{market.name[lang]} · {d.langName}</summary>
+          <div>
+            {countrySwitch.map((l) => <a href={path.home(l)} aria-current={l === locale ? "page" : undefined}>{parseLocale(l).market.name[lang]}</a>)}
+            <hr />
+            {langSwitch.map((l) => <a href={altPath(l)} aria-current={l === locale ? "page" : undefined} hreflang={hreflang(l)}>{t(l).langName}</a>)}
+          </div>
+        </details>
+      </div>
+    </header>
+    <main><slot /></main>
+    <footer class="band"><div class="wrap">
+      <p>{d.sampleNote}</p>
+      <p>{d.footer}</p>
+    </div></footer>
+  </body>
+</html>

@@ -1,0 +1,58 @@
+:root{color-scheme:light dark;
+--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#0e1012);--ink:light-dark(#0b0c0d,#eef1f3);
+--mute:light-dark(#4a535b,#a3adb5);--line:light-dark(#b9c2c9,#2c3237);--soft:light-dark(#eef1f3,#1f2327);--red:#e8251a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.02em}
+h2{font-size:clamp(22px,3vw,32px);margin-top:8px}
+h3{font-size:19px}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.dark{background:#0b0c0d;color:#fff}
+.dark .mute{color:#a3adb5}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+header{background:#0b0c0d;color:#fff;padding:10px max(5vw,16px);position:relative;z-index:10}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.logo{font:700 20px "Inter Tight",Inter,sans-serif;display:flex;align-items:center;gap:8px;text-decoration:none;margin-inline-end:auto}
+.sig{display:inline-flex;gap:2px;align-items:flex-end;height:18px}
+.sig b{width:4px;background:#fff;border-radius:1px}
+.sig b:nth-child(1){height:6px}.sig b:nth-child(2){height:10px}.sig b:nth-child(3){height:14px}.sig b:nth-child(4){height:18px;background:var(--red)}
+header nav{display:flex;flex-wrap:wrap;gap:4px}
+header nav a,.switch summary{color:#fff;text-decoration:none;padding:10px 12px;border-radius:6px;min-height:44px;display:inline-flex;align-items:center;cursor:pointer}
+header nav a:hover,.switch summary:hover{background:#2a2f34}
+.switch{position:relative}
+.switch div{position:absolute;right:0;top:calc(100% + 6px);background:#1d2125;border-radius:8px;padding:6px;display:grid;min-width:200px}
+.switch div a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:6px}
+.switch div a[aria-current]{background:#2a2f34;font-weight:600}
+.switch hr{border:0;border-top:1px solid #3a4046;width:100%}
+.tag{display:inline-block;background:var(--red);color:#fff;font-size:13px;font-weight:600;padding:3px 9px;border-radius:4px}
+.tag.ok{background:var(--soft);color:var(--ink)}
+.lede{color:var(--mute);max-width:62ch;margin:14px 0 20px;font-size:17px}
+.dark .lede{color:#a3adb5}
+.card{background:var(--panel);border-radius:10px;padding:20px}
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--red);color:#fff;border:0;border-radius:6px;padding:12px 18px;font:600 16px Inter,system-ui,sans-serif;min-height:44px;cursor:pointer;text-decoration:none}
+.ghost{background:transparent;color:inherit;border:1px solid var(--line)}
+input,select,button{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.net{font:700 17px "Inter Tight",Inter,sans-serif;display:inline-flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.price{font:700 34px "Inter Tight",Inter,sans-serif}
+.price small{font:500 15px Inter,sans-serif}
+.plan{display:grid;gap:6px;align-content:start;background:#1a1e22;color:#fff;border-radius:10px;padding:18px}
+.plan ul{margin:0;padding-inline-start:18px}
+.links{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+.links a{display:inline-flex;min-height:44px;align-items:center;padding:8px 14px;background:var(--panel);border-radius:6px;text-decoration:none}
+.spark{display:flex;align-items:flex-end;gap:3px;height:80px}
+.spark span{flex:1;background:var(--line);border-radius:2px 2px 0 0;min-height:2px}
+.spark span.hi{background:var(--red)}
+details.faq{background:var(--panel);border-radius:8px;padding:14px 16px;margin-top:10px}
+details.faq summary{font-weight:600;cursor:pointer;min-height:28px}
+footer{font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

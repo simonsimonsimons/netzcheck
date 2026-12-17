@@ -1,0 +1,125 @@
+---
+// Outage page per carrier and city: /de-de/stoerung/vodafone/muenchen/
+// Built to rank for "<carrier> Störung <city>" and offer a working alternative.
+import Base from "../../../../../layouts/Base.astro";
+import PlanCard from "../../../../../components/PlanCard.astro";
+import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../../../lib/i18n";
+import { cheapestPlan } from "../../../../../data/markets";
+import { outageStatus } from "../../../../../data/outages";
+
+export function getStaticPaths() {
+  return LOCALES.flatMap((locale) => {
+    const { lang, market } = parseLocale(locale);
+    return market.carriers.flatMap((c) =>
+      market.cities.map((city) => ({ params: { locale, section: SEG.outage[lang], a: c.id, b: city.slug } })),
+    );
+  });
+}
+
+const locale = Astro.params.locale as Locale;
+const { a: carrierId, b: citySlug } = Astro.params as { a: string; b: string };
+const { lang, market } = parseLocale(locale);
+const d = t(locale);
+const net = market.carriers.find((c) => c.id === carrierId)!;
+const city = market.cities.find((c) => c.slug === citySlug)!;
+const st = outageStatus(market.code, net.id, city.slug);
+const maxH = Math.max(...st.hourly, 1);
+
+// Alternatives: cheapest plan on each other carrier that has no outage in this city.
+const alternatives = market.carriers
+  .filter((c) => c.id !== net.id && !outageStatus(market.code, c.id, city.slug).active)
+  .map((c) => cheapestPlan(market, c.id))
+  .filter((p) => p !== undefined)
+  .sort((x, y) => x.price - y.price);
+
+const faq = d.faqItems(net.name, city.name);
+const site = Astro.site!;
+const url = new URL(path.outage(locale, net.id, city.slug), site).href;
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: d.outageH1(net.name, city.name),
+    url,
+    inLanguage: lang,
+    about: [{ "@type": "Organization", name: net.name }, { "@type": "City", name: city.name }],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Netzcheck", item: new URL(path.home(locale), site).href },
+      { "@type": "ListItem", position: 2, name: d.navOutages, item: new URL(path.outages(locale), site).href },
+      { "@type": "ListItem", position: 3, name: d.outageH1(net.name, city.name), item: url },
+    ],
+  },
+];
+---
+<Base locale={locale} title={d.outageTitle(net.name, city.name)} description={d.outageDesc(net.name, city.name)}
+  altPath={(l) => path.outage(l, net.id, city.slug)} jsonLd={jsonLd}>
+  <section class="band">
+    <div class="wrap grid2">
+      <div>
+        <nav aria-label="Breadcrumb" class="mute small crumbs"><a href={path.home(locale)}>Netzcheck</a> › <a href={path.outages(locale)}>{d.navOutages}</a> › {net.name} {city.name}</nav>
+        <h1 style="margin-top:10px">{d.outageH1(net.name, city.name)}</h1>
+        <p class="lede">{d.outageDesc(net.name, city.name)}</p>
+        <p><span class:list={["tag", { ok: !st.active }]}>{st.active ? d.statusActive : d.statusOk}</span> <span class="tag ok">{d.sample}</span></p>
+        <form class="report" data-thanks={d.reportThanks}>
+          <button class="btn" type="submit">{d.report}</button>
+        </form>
+      </div>
+      <div class="card">
+        <p style="margin:0 0 10px"><strong style="font-size:28px">{st.reports24h}</strong> <span class="mute">{d.reports24}</span></p>
+        <div class="spark" aria-hidden="true">
+          {st.hourly.map((v) => <span class:list={{ hi: v > 10 }} style={`height:${(v / maxH) * 100}%`}></span>)}
+        </div>
+        <p class="mute small" style="display:flex;justify-content:space-between;margin:6px 0 0"><span>−24 h</span><span>{lang === "de" ? "jetzt" : "now"}</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band dark">
+    <div class="wrap">
+      <h2>{d.alternatives(city.name)}</h2>
+      <div class="cards" style="margin-top:20px">
+        {alternatives.map((p, i) => <PlanCard plan={p} market={market} locale={locale} highlight={i === 0} />)}
+      </div>
+      <p style="margin-top:20px"><a class="btn" href={path.home(locale)}>{d.checkCta}</a></p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>{d.faq}</h2>
+      {faq.map(([q, a]) => <details class="faq"><summary>{q}</summary><p>{a}</p></details>)}
+      <h2 style="margin-top:32px">{d.otherNets}</h2>
+      <ul class="links" style="margin-top:12px">
+        {market.carriers.filter((c) => c.id !== net.id).map((c) => <li><a href={path.outage(locale, c.id, city.slug)}>{d.outageH1(c.name, city.name)}</a></li>)}
+      </ul>
+      <h2 style="margin-top:32px">{d.otherCities}</h2>
+      <ul class="links" style="margin-top:12px">
+        {market.cities.filter((c) => c.slug !== city.slug).map((c) => <li><a href={path.outage(locale, net.id, c.slug)}>{d.outageH1(net.name, c.name)}</a></li>)}
+      </ul>
+    </div>
+  </section>
+</Base>
+<style>
+  .crumbs a { color: inherit; }
+  .report { margin-top: 16px; }
+</style>
+<script>
+  // Placeholder: in production this posts to the reports API (rate-limited, anonymous).
+  document.querySelectorAll<HTMLFormElement>("form.report").forEach((f) =>
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const p = document.createElement("p");
+      p.textContent = f.dataset.thanks ?? "";
+      f.replaceWith(p);
+    }),
+  );
+</script>
