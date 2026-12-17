@@ -5,7 +5,10 @@ import Base from "../../../../../layouts/Base.astro";
 import PlanCard from "../../../../../components/PlanCard.astro";
 import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../../../lib/i18n";
 import { cheapestPlan, formatDate } from "../../../../../data/markets";
-import { outageStatus, OUTAGE_THRESHOLD } from "../../../../../data/outages";
+import Notify from "../../../../../components/Notify.astro";
+import { outageStatus } from "../../../../../data/outages";
+import { notifyText } from "../../../../../lib/notify-text";
+import { plotHtml } from "../../../../../lib/outage-live";
 
 export function getStaticPaths() {
   return LOCALES.flatMap((locale) => {
@@ -23,9 +26,7 @@ const d = t(locale);
 const net = market.carriers.find((c) => c.id === carrierId)!;
 const city = market.cities.find((c) => c.slug === citySlug)!;
 const st = outageStatus(market.code, net.id, city.slug);
-// Fixed scale with headroom, so a quiet day looks quiet and the threshold line sits in the same place on every page.
-const yMax = Math.max(60, ...st.hourly);
-const thresholdPct = (OUTAGE_THRESHOLD / yMax) * 100;
+const nt = notifyText(lang);
 
 // Alternatives: cheapest plan on each other carrier that has no outage in this city.
 const alternatives = market.carriers
@@ -64,30 +65,36 @@ const jsonLd = [
 ---
 <Base locale={locale} title={d.outageTitle(net.name, city.name)} description={d.outageDesc(net.name, city.name)}
   altPath={(l) => path.outage(l, net.id, city.slug)} jsonLd={jsonLd}>
-  <section class:list={["band", "field", { alarm: st.active }]}>
+  <section class:list={["band", "field", { alarm: st.active }]} data-live="band">
     <div class="wrap split">
       <div>
         <nav aria-label="Breadcrumb" class="crumbs small"><a href={path.home(locale)}>Netzcheck</a> / <a href={path.outages(locale)}>{d.navOutages}</a> / {net.name} {city.name}</nav>
         <h1>{d.outageH1(net.name, city.name)}</h1>
         <p class="lede">{d.outageDesc(net.name, city.name)}</p>
-        <p><span class:list={["status", { down: st.active }]}>{st.active ? d.statusActive : d.statusOk}</span></p>
-        <form class="report" data-thanks={d.reportThanks}>
-          <button class="btn quiet" type="submit">{d.report}</button>
+        <p><span class:list={["status", { down: st.active }]} data-live="status">{st.active ? d.statusActive : d.statusOk}</span></p>
+        <form class="report" data-live="root"
+          data-place={JSON.stringify({ country: market.code, carrier: net.id, city: city.slug })}
+          data-text={JSON.stringify({ thanks: nt.reportThanks, dup: nt.reportDup, fail: nt.reportFail, active: d.statusActive, ok: d.statusOk, normal: d.normalLevel, chart: d.chartLabel, live: nt.liveNote })}>
+          <button class="btn quiet" type="submit">{nt.report}</button>
+          <p class="small" role="status" aria-live="polite"></p>
         </form>
       </div>
       <figure class="panel chart">
-        <figcaption><strong>{st.reports24h}</strong> {d.reports24}</figcaption>
-        <div class="plot" role="img" aria-label={`${d.chartLabel}: ${st.hourly.join(", ")}`}>
-          <span class="threshold" style={`bottom:${thresholdPct}%`}><span>{d.normalLevel}</span></span>
-          {st.hourly.map((v) => <span class:list={["col", { hi: v > OUTAGE_THRESHOLD }]} style={`height:${Math.max((v / yMax) * 100, 1)}%`}></span>)}
-        </div>
+        <figcaption><strong data-live="count">{st.reports24h}</strong> {d.reports24}</figcaption>
+        <div class="plot" role="img" aria-label={`${d.chartLabel}: ${st.hourly.join(", ")}`} data-live="plot" set:html={plotHtml(st, d.normalLevel)}></div>
         <p class="axis small mute"><span>{d.hoursAgo}</span><span>{d.now}</span></p>
-        <p class="small mute" style="margin:0">{d.sampleNote}</p>
+        <p class="small mute" style="margin:0" data-live="note">{d.sampleNote}</p>
       </figure>
     </div>
   </section>
 
-  <section class="band">
+  <section class="band" style="padding-bottom:0">
+    <div class="wrap">
+      <Notify locale={locale} kind="outage" carrier={net.id} city={city.slug} />
+    </div>
+  </section>
+
+  <section class="band" id="alternativen">
     <div class="wrap">
       <h2>{d.alternatives(city.name)}</h2>
       <ol class="offers" style="margin-top:20px">
@@ -120,24 +127,51 @@ const jsonLd = [
 <style>
   .alarm { background: #b3261e; }
   .crumbs { margin-bottom: 14px; opacity: 0.85; }
-  .report { margin-top: 20px; }
+  .report { margin-top: 20px; display: grid; gap: 10px; justify-items: start; }
+  .report p:empty { display: none; }
+  .report p { margin: 0; font-weight: 700; }
   .chart { margin: 0; display: grid; gap: 10px; }
   .chart figcaption strong { font: 800 44px/1 var(--display); margin-inline-end: 6px; }
   .plot { position: relative; height: 180px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 2px solid var(--ink); }
-  .col { flex: 1; background: var(--rule); border-radius: 2px 2px 0 0; }
-  .col.hi { background: var(--weak); }
-  .threshold { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--mute); }
-  .threshold span { position: absolute; right: 0; bottom: 4px; font-size: 13px; color: var(--mute); background: var(--white); padding: 0 4px; }
+  /* Chart content is rendered from lib/outage-live.ts (also live on the server), so these rules are global. */
+  .plot :global(.col) { flex: 1; background: var(--rule); border-radius: 2px 2px 0 0; }
+  .plot :global(.col.hi) { background: var(--weak); }
+  .plot :global(.threshold) { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--mute); }
+  .plot :global(.threshold span) { position: absolute; right: 0; bottom: 4px; font-size: 13px; color: var(--mute); background: var(--white); padding: 0 4px; }
   .axis { display: flex; justify-content: space-between; margin: 0; }
 </style>
 <script>
-  // Placeholder: in production this posts to the reports API (rate-limited, anonymous).
-  document.querySelectorAll<HTMLFormElement>("form.report").forEach((f) =>
-    f.addEventListener("submit", (e) => {
+  import { plotHtml, type LiveView } from "../../../../../lib/outage-live";
+
+  // "Hier hab ich auch kein Netz": one click stores a report for this network and city (one per person and hour).
+  document.querySelectorAll<HTMLFormElement>("form.report").forEach((f) => {
+    const T = JSON.parse(f.dataset.text!);
+    const out = f.querySelector("p")!;
+    const $ = (k: string) => document.querySelector<HTMLElement>(`[data-live=${k}]`);
+    f.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const p = document.createElement("p");
-      p.textContent = f.dataset.thanks ?? "";
-      f.replaceWith(p);
-    }),
-  );
+      const btn = f.querySelector("button")!;
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: f.dataset.place });
+        if (!res.ok) throw new Error();
+        const { counted, status } = (await res.json()) as { counted: boolean; status: LiveView };
+        out.textContent = counted ? T.thanks : T.dup;
+        btn.style.display = "none";
+        // Show the live numbers, including this report.
+        $("band")?.classList.toggle("alarm", status.active);
+        const st = $("status");
+        if (st) { st.textContent = status.active ? T.active : T.ok; st.classList.toggle("down", status.active); }
+        const count = $("count");
+        if (count) count.textContent = String(status.reports24h);
+        const plot = $("plot");
+        if (plot) { plot.innerHTML = plotHtml(status, T.normal); plot.setAttribute("aria-label", `${T.chart}: ${status.hourly.join(", ")}`); }
+        const note = $("note");
+        if (note) note.textContent = T.live;
+      } catch {
+        out.textContent = T.fail;
+        btn.disabled = false;
+      }
+    });
+  });
 </script>

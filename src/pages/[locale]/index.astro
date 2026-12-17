@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import Checker from "../../components/Checker.astro";
+import Notify from "../../components/Notify.astro";
 import { LOCALES, parseLocale, path, t, type Locale } from "../../lib/i18n";
 
 export function getStaticPaths() {
@@ -26,6 +27,11 @@ const jsonLd = [
 ---
 <Base locale={locale} title={d.homeTitle(country)} description={d.homeDesc(country)} altPath={path.home} alternates={LOCALES.slice()} jsonLd={jsonLd}>
   <Checker locale={locale} />
+  <section class="band" style="padding-bottom:0">
+    <div class="wrap">
+      <Notify locale={locale} kind="reminder" />
+    </div>
+  </section>
   <section class="band">
     <div class="wrap">
       <h2>{d.allOutagesNav}</h2>
