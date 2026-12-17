@@ -11,9 +11,11 @@ interface Props {
   jsonLd?: object[];
   /** locales that have this page; country-specific pages only exist in their country's languages */
   alternates?: Locale[];
+  /** keep the page out of search results (legal pages) */
+  noindex?: boolean;
 }
 
-const { locale, title, description, altPath, jsonLd = [], alternates = sameCountry(locale) } = Astro.props;
+const { locale, title, description, altPath, jsonLd = [], alternates = sameCountry(locale), noindex = false } = Astro.props;
 const { lang, market } = parseLocale(locale);
 const d = t(locale);
 const site = Astro.site!;
@@ -30,6 +32,7 @@ const here = Astro.url.pathname;
     <meta name="theme-color" content="#1f3bd6" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
     <link rel="canonical" href={canonical} />
     {alternates.map((l) => <link rel="alternate" hreflang={hreflang(l)} href={new URL(altPath(l), site).href} />)}
     <link rel="alternate" hreflang="x-default" href={new URL(altPath(alternates[0]), site).href} />
@@ -63,6 +66,7 @@ const here = Astro.url.pathname;
     <footer class="band"><div class="wrap">
       <p>{d.sampleNote}</p>
       <p>{d.footer}</p>
+      <p class="legal"><a href={path.imprint(locale)}>{d.imprint}</a> · <a href={path.privacy(locale)}>{d.privacy}</a></p>
     </div></footer>
   </body>
 </html>

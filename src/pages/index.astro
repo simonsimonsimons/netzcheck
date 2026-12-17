@@ -33,5 +33,6 @@ const site = Astro.site!;
     <ul>
       {LOCALES.map((l) => <li><a href={`/${l}/`} hreflang={hreflang(l)}>{parseLocale(l).market.name[parseLocale(l).lang]} · {t(l).langName}</a></li>)}
     </ul>
+    <p><a href="/de-de/impressum/">Impressum</a> · <a href="/de-de/datenschutz/">Datenschutz</a></p>
   </body>
 </html>

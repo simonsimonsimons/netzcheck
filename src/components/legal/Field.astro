@@ -1,0 +1,6 @@
+---
+// Prints an operator value, highlighted while it is still a placeholder.
+import { isTodo } from "../../data/operator";
+const { value } = Astro.props as { value: string };
+---
+{isTodo(value) ? <span class="todo">[{value}]</span> : value}

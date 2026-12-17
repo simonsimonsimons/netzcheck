@@ -1,0 +1,115 @@
+---
+import type { Lang } from "../../data/markets";
+import { OPERATOR as o } from "../../data/operator";
+import F from "./Field.astro";
+const { lang } = Astro.props as { lang: Lang };
+const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "de-DE" : "en-GB", { dateStyle: "long" });
+---
+{lang === "de" ? (
+  <div class="prose">
+    <h2>Kurz gesagt</h2>
+    <ul>
+      <li>Keine Cookies, kein Tracking, keine Analyse-Tools, keine Benutzerkonten.</li>
+      <li>Deine Adressen werden in deinem Browser ausgewertet und nicht an uns übertragen. Für die Adressvorschläge geht dein Suchtext an den Dienst Photon (OpenStreetMap).</li>
+      <li>Die Website läuft bei Cloudflare. Dabei fallen technisch notwendige Verbindungsdaten an.</li>
+      <li>Tarif-Links sind Affiliate-Links. Sie enthalten keine Angaben über dich.</li>
+    </ul>
+
+    <h2>1. Verantwortlicher</h2>
+    <p>
+      <F value={o.name} /><br />
+      <F value={o.street} />, <F value={o.postcode} /> <F value={o.city} />, {o.country.de}<br />
+      E-Mail: <F value={o.email} />
+    </p>
+    <p>Einen Datenschutzbeauftragten haben wir nicht, weil keine gesetzliche Pflicht dazu besteht.</p>
+
+    <h2>2. Hosting und Auslieferung über Cloudflare</h2>
+    <p>Die Website wird über Cloudflare Pages bereitgestellt, einen Dienst der Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA. Bei jedem Aufruf verarbeitet Cloudflare technisch notwendige Daten: IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse, übertragene Datenmenge, Browser- und Betriebssystemangaben sowie die zuvor besuchte Seite (Referrer). Das ist nötig, um die Seiten auszuliefern und vor Angriffen und Missbrauch zu schützen.</p>
+    <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist eine schnelle, sichere und stabile Website. Wir selbst werten diese Daten nicht aus und führen keine eigenen Logdateien. Mit Cloudflare besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert, die Übermittlung in die USA stützt sich daher auf den Angemessenheitsbeschluss der EU-Kommission (Art. 45 DSGVO). Mehr dazu in der <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">Datenschutzerklärung von Cloudflare</a>.</p>
+
+    <h2>3. Adresssuche über Photon (OpenStreetMap)</h2>
+    <p>Wenn du in ein Adressfeld tippst, schickt dein Browser deinen Suchtext, die gewählte Sprache und einen Kartenausschnitt für Deutschland, Österreich und die Schweiz direkt an den Dienst Photon unter photon.komoot.io, betrieben von der komoot GmbH, Deutschland. Dabei erhält komoot technisch bedingt auch deine IP-Adresse, Browserangaben und unsere Domain als Herkunft. Photon liefert Adressvorschläge aus den Daten von OpenStreetMap zurück. Ohne Eingabe in ein Adressfeld findet keine Verbindung zu Photon statt.</p>
+    <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist eine bequeme und genaue Adresseingabe, die du selbst auslöst. Du kannst Adressen auch ohne Vorschläge eintippen. Kartendaten © OpenStreetMap-Mitwirkende, Lizenz ODbL.</p>
+
+    <h2>4. Auswertung deiner Orte und Speicherung im Browser</h2>
+    <p>Die Bewertung der Netze an deinen Orten berechnet dein Browser selbst. Deine Adressen, dein Datenvolumen und dein Budget werden nicht an uns gesendet. Damit du beim nächsten Besuch nicht alles neu eingeben musst, speichert die Seite diese Eingaben im lokalen Speicher deines Browsers (localStorage). Sie bleiben auf deinem Gerät, bis du sie im Browser löschst. Diese Speicherung ist für die von dir genutzte Funktion erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Wir setzen keine Cookies.</p>
+
+    <h2>5. Affiliate-Links zu Tarifen</h2>
+    <p>Wir finanzieren die Website über Provisionen. Klickst du auf „Zum Angebot“, verlässt du unsere Website und gelangst zum Anbieter oder zu einem Partnernetzwerk. Der Link enthält eine Kennung (SubID), die nur beschreibt, auf welcher unserer Seiten und an welcher Position du geklickt hast, zum Beispiel „de-de-outage-telekom-berlin-1“. Sie enthält keine Angaben über dich.</p>
+    <p>Wir übermitteln beim Klick keine Daten an den Anbieter. Was der Anbieter oder das Partnernetzwerk nach deinem Klick erhebt, etwa über eigene Cookies zur Zuordnung der Provision, liegt in deren Verantwortung, es gilt deren Datenschutzerklärung. Wir erfahren von Partnern nur, dass über eine bestimmte SubID ein Vertrag zustande kam, nicht wer ihn abgeschlossen hat. Steht für einen Tarif noch kein Partnerlink bereit, führt der Link zu einer Google-Suche nach dem Tarif (Google Ireland Ltd.).</p>
+
+    <h2>6. Schriften</h2>
+    <p>Die Schriften liegen auf unserem eigenen Server. Beim Laden der Seite wird keine Verbindung zu Google Fonts oder anderen Schriftanbietern aufgebaut.</p>
+
+    <h2>7. Störung melden</h2>
+    <p>Die Schaltfläche „Problem melden“ überträgt derzeit keine Daten. Bevor wir Meldungen speichern, ergänzen wir diese Erklärung.</p>
+
+    <h2>8. Kontakt per E-Mail</h2>
+    <p>Schreibst du uns, verarbeiten wir deine Adresse und Nachricht, um zu antworten (Art. 6 Abs. 1 lit. b oder f DSGVO), und löschen sie, wenn die Anfrage erledigt ist und keine Aufbewahrungspflicht besteht.</p>
+
+    <h2>9. Deine Rechte</h2>
+    <p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Eine formlose Nachricht an die oben genannte E-Mail-Adresse genügt.</p>
+    <p><strong>Widerspruchsrecht:</strong> Soweit wir Daten auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeiten, kannst du aus Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit widersprechen (Art. 21 DSGVO).</p>
+    <p>Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, insbesondere in dem Land, in dem du wohnst oder arbeitst (Art. 77 DSGVO). In Österreich ist das die Datenschutzbehörde, in der Schweiz der Eidgenössische Datenschutz- und Öffentlichkeitsbeauftragte (EDÖB).</p>
+    <p>Eine automatisierte Entscheidungsfindung oder Profilbildung im Sinne von Art. 22 DSGVO findet nicht statt.</p>
+
+    <h2>10. Schweiz</h2>
+    <p>Für Besucher aus der Schweiz gilt ergänzend das Bundesgesetz über den Datenschutz (DSG). Die beschriebenen Verarbeitungen und deine Rechte gelten entsprechend.</p>
+
+    <p class="small mute">Stand: {updated}</p>
+  </div>
+) : (
+  <div class="prose">
+    <p class="small mute">This is a translation. The German version is legally binding.</p>
+    <h2>In short</h2>
+    <ul>
+      <li>No cookies, no tracking, no analytics, no user accounts.</li>
+      <li>Your addresses are evaluated in your browser and not sent to us. For address suggestions, your search text goes to the Photon service (OpenStreetMap).</li>
+      <li>The website runs on Cloudflare, which processes technically necessary connection data.</li>
+      <li>Plan links are affiliate links. They contain nothing about you.</li>
+    </ul>
+
+    <h2>1. Controller</h2>
+    <p>
+      <F value={o.name} /><br />
+      <F value={o.street} />, <F value={o.postcode} /> <F value={o.city} />, {o.country.en}<br />
+      Email: <F value={o.email} />
+    </p>
+    <p>We have not appointed a data protection officer, as there is no legal obligation to do so.</p>
+
+    <h2>2. Hosting and delivery via Cloudflare</h2>
+    <p>The website is served by Cloudflare Pages, a service of Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA. On every visit Cloudflare processes technically necessary data: IP address, date and time, the address requested, amount of data transferred, browser and operating system details and the previous page (referrer). This is needed to deliver the pages and protect them from attacks and abuse.</p>
+    <p>The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is a fast, secure and stable website. We do not analyse this data ourselves and keep no log files of our own. We have a data processing agreement with Cloudflare under Art. 28 GDPR. Cloudflare is certified under the EU-US Data Privacy Framework, so transfers to the USA rely on the European Commission's adequacy decision (Art. 45 GDPR). See <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">Cloudflare's privacy policy</a>.</p>
+
+    <h2>3. Address search via Photon (OpenStreetMap)</h2>
+    <p>When you type into an address field, your browser sends your search text, the chosen language and a map area covering Germany, Austria and Switzerland directly to the Photon service at photon.komoot.io, run by komoot GmbH, Germany. komoot technically also receives your IP address, browser details and our domain as origin. Photon returns address suggestions from OpenStreetMap data. Without typing into an address field, no connection to Photon is made.</p>
+    <p>The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is convenient and accurate address entry that you trigger yourself. You can also type addresses without using the suggestions. Map data © OpenStreetMap contributors, ODbL.</p>
+
+    <h2>4. Evaluating your places and browser storage</h2>
+    <p>Your browser itself calculates how each network performs at your places. Your addresses, data volume and budget are not sent to us. So you don't have to enter everything again next time, the page saves these inputs in your browser's local storage (localStorage). They stay on your device until you clear them in your browser. This storage is required for the feature you use (Section 25(2) no. 2 TDDDG). We set no cookies.</p>
+
+    <h2>5. Affiliate links to plans</h2>
+    <p>We fund the website through commissions. When you click “View offer”, you leave our site and go to the provider or a partner network. The link carries an identifier (SubID) that only describes which of our pages and which position you clicked, for example “en-de-outage-telekom-berlin-1”. It contains nothing about you.</p>
+    <p>We send no data to the provider when you click. Whatever the provider or partner network collects after your click, for example through their own cookies to attribute the commission, is their responsibility under their privacy policy. Partners only tell us that a contract came about via a given SubID, not who signed it. Where a plan has no partner link yet, the link leads to a Google search for the plan (Google Ireland Ltd.).</p>
+
+    <h2>6. Fonts</h2>
+    <p>Fonts are hosted on our own server. Loading the page makes no connection to Google Fonts or other font providers.</p>
+
+    <h2>7. Reporting an outage</h2>
+    <p>The “Report a problem” button currently transmits no data. We will update this policy before we store reports.</p>
+
+    <h2>8. Contact by email</h2>
+    <p>If you write to us, we process your address and message to reply (Art. 6(1)(b) or (f) GDPR) and delete them once your request is settled and no retention duty applies.</p>
+
+    <h2>9. Your rights</h2>
+    <p>You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18) and data portability (Art. 20). An informal message to the email address above is enough.</p>
+    <p><strong>Right to object:</strong> Where we process data on the basis of Art. 6(1)(f) GDPR, you may object at any time on grounds relating to your particular situation (Art. 21 GDPR).</p>
+    <p>You may also lodge a complaint with a data protection supervisory authority, in particular in the country where you live or work (Art. 77 GDPR). In Austria this is the Datenschutzbehörde, in Switzerland the Federal Data Protection and Information Commissioner (FDPIC).</p>
+    <p>No automated decision-making or profiling within the meaning of Art. 22 GDPR takes place.</p>
+
+    <h2>10. Switzerland</h2>
+    <p>For visitors from Switzerland, the Swiss Federal Act on Data Protection (FADP) also applies. The processing described and your rights apply accordingly.</p>
+
+    <p class="small mute">Last updated: {updated}</p>
+  </div>
+)}
