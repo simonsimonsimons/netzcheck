@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://netzcheck.example/sitemap-index.xml
+Sitemap: https://funkloch-check.de/sitemap-index.xml
