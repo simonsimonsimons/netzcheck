@@ -8,7 +8,6 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "prebuild": "node scripts/coverage/build-de.mjs --auto && node scripts/routes/build-routes.mjs --auto",
     "coverage": "node scripts/coverage/build-de.mjs",
     "coverage:test": "node scripts/coverage/selftest.mjs",
     "routes": "node scripts/routes/build-routes.mjs",

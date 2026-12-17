@@ -56,20 +56,19 @@ Einstellungen im Pages-Projekt:
 
 Quelle ist das [Mobilfunk-Monitoring der Bundesnetzagentur](https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/start.html) im Gigabit-Grundbuch: Außenversorgung je Netzbetreiber (Telekom, Vodafone, Telefónica/O2, 1&1) und Technologie (2G, 4G, 5G, 5G SA) im 100-m-Raster des BKG (EPSG:3035), halbjährlich aktualisiert. Lizenz: [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Die Quellenangabe mit Datenstand, Lizenzlink und dem Hinweis „Eigene Aufbereitung“ steht neben jeder Abdeckungsanzeige (`CoverageSource.astro`).
 
-**Wie die Adressabfrage funktioniert:** Beim Deploy lädt `scripts/coverage/build-de.mjs` die CSV (ca. 100 MB ZIP) und schneidet das Raster in 10 × 10 km große Kacheln (`public/coverage/de/<x>-<y>.bin`, je 10.000 Zellen, gzip, wenige KB). Im Browser wird die Adresse (Koordinaten kommen schon aus der Photon-Suche) ins Raster umgerechnet und nur die eine Kachel geladen. Vorteile: bleibt eine rein statische Seite ohne Server, Datenbank oder Kosten; die Adresse verlässt den Browser nicht (DSGVO); Antwort in Millisekunden vom Cloudflare-CDN. Eine Cloudflare-Function mit R2/D1 wäre erst nötig, wenn die Daten zu groß für statische Dateien werden (Grenze bei Pages: 20.000 Dateien, Deutschland braucht rund 4.000 Kacheln).
+**Wie die Adressabfrage funktioniert:** Die GitHub Action „Abdeckungsdaten aktualisieren“ (`.github/workflows/coverage-data.yml`, von Hand starten) lädt die CSV (ca. 100 MB ZIP), schneidet das Raster mit `scripts/coverage/build-de.mjs` in 10 × 10 km große Kacheln (`public/coverage/de/<x>-<y>.bin`, je 10.000 Zellen, gzip, wenige KB), berechnet Stadt- und Streckenwerte (`src/data/generated/`) und schlägt alles als Pull Request vor. Cloudflare Pages liefert die eingecheckten Dateien nur noch aus und lädt beim Deploy nichts herunter. Im Browser wird die Adresse (Koordinaten kommen schon aus der Photon-Suche) ins Raster umgerechnet und nur die eine Kachel geladen. Vorteile: bleibt eine rein statische Seite ohne Server, Datenbank oder Kosten; die Adresse verlässt den Browser nicht (DSGVO); Antwort in Millisekunden vom Cloudflare-CDN. Eine Cloudflare-Function mit R2/D1 wäre erst nötig, wenn die Daten zu groß für statische Dateien werden (Grenze bei Pages: 20.000 Dateien, Deutschland braucht rund 4.000 Kacheln).
 
 Bewertung je Adresse: 5G = 90, 4G = 70, nur 2G = 30, nichts = 0; 70 % zählt die Zelle der Adresse, 30 % das Umfeld von 500 × 500 m (gleicht Ungenauigkeit beim Geocoding aus). Stadtseiten zeigen Durchschnitt und 5G-/4G-Flächenanteil im Umkreis von 3 km um das Zentrum (`src/data/city-geo.json`).
 
 | Befehl | Wirkung |
 | --- | --- |
-| `npm run build` | baut echte Daten nur mit `COVERAGE_BUILD=1`, sonst Beispieldaten. Auf Cloudflare Pages ist das aus, weil der Schritt dort am 17.12.2026 nicht fertig wurde und alle folgenden Deploys blockierte. |
-| `npm run coverage` | lädt die Daten (Cache in `.cache/coverage/`) und erzeugt Kacheln |
+| `npm run coverage` | lädt die Daten (Cache in `.cache/coverage/`) und erzeugt Kacheln lokal |
 | `npm run coverage -- --inspect` | zeigt Kopfzeile und erste Zeilen der CSV |
 | `npm run coverage:test` | prüft Umrechnung und Einlesen mit Testdaten |
 
-Schlägt der Download auf dem Produktions-Build (`main`) fehl, bricht der Build ab und die vorige Version bleibt online. Auf Vorschau-Builds läuft die Seite mit Beispieldaten weiter und sagt das.
+Ohne eingecheckte Daten zeigt die Seite Beispielwerte und sagt das. Der Daten-Schritt lief bis zum 17.12.2026 im Pages-Build, wurde dort aber nicht fertig und blockierte alle folgenden Deploys; deshalb läuft er jetzt nur noch in der Action (mit Zeitlimits und Abbruch bei stehendem Download).
 
-**Neuer Datenstand (zweimal im Jahr):** Link „Mobilfunkdaten“ auf der [Download-Seite](https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/Downloads/start.html) kopieren und `url` sowie `stand` in `scripts/coverage/sources.json` ändern.
+**Neuer Datenstand (zweimal im Jahr):** Link „Mobilfunkdaten“ auf der [Download-Seite](https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/Downloads/start.html) kopieren, `url` sowie `stand` in `scripts/coverage/sources.json` ändern und die Action starten. Sie öffnet einen PR mit den neuen Daten. Falls GitHub das Anlegen von PRs durch Actions nicht erlaubt (Repo › Settings › Actions › General › „Allow GitHub Actions to create and approve pull requests“), steht im Log ein Link zum Öffnen.
 
 **Spaltenaufbau:** Das Skript erkennt Zellen-ID (`100mN…E…` oder `CRS3035RES100mN…E…`) bzw. x/y-Koordinaten sowie Betreiber/Technologie als Spalten (`telekom_5g`) oder Zeilen (`betreiber`, `technologie`). Passt nichts, mit `--inspect` ansehen und `scripts/coverage/schema-de.json` anlegen, z. B. `{"id": "GITTER_ID", "wide": {"T_5G": ["telekom", "g5"]}}` oder `{"x": "X", "y": "Y", "operator": "Betreiber", "technology": "Technik"}`.
 

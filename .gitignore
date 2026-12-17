@@ -4,10 +4,9 @@ dist/
 .env
 .DS_Store
 
-# Real coverage data, rebuilt on deploy (scripts/coverage)
+# Download cache of the coverage build. The generated tiles (public/coverage) and
+# src/data/generated are committed by the coverage-data workflow.
 .cache/
-public/coverage/
-src/data/generated/
 
 # Local Cloudflare dev (wrangler pages dev)
 .dev.vars

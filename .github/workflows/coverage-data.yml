@@ -1,0 +1,63 @@
+# Builds the coverage tiles from the Bundesnetzagentur data outside of Cloudflare Pages
+# and proposes them as a pull request. Pages then only serves the committed files.
+#
+# Run it by hand (Actions > "Abdeckungsdaten aktualisieren" > Run workflow) after
+# updating url and stand in scripts/coverage/sources.json, twice a year.
+name: Abdeckungsdaten aktualisieren
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: coverage-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prüfen
+        run: node scripts/coverage/selftest.mjs
+
+      - name: CSV ansehen (Kopfzeile und erste Zeilen)
+        timeout-minutes: 15
+        run: node scripts/coverage/build-de.mjs --inspect
+
+      - name: Kacheln und Stadtwerte erzeugen
+        timeout-minutes: 20
+        run: NODE_OPTIONS=--max-old-space-size=6144 node scripts/coverage/build-de.mjs
+
+      - name: Strecken neu berechnen
+        timeout-minutes: 10
+        run: node scripts/routes/build-routes.mjs
+
+      - name: Als Pull Request vorschlagen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A public/coverage src/data/generated
+          if git diff --cached --quiet; then
+            echo "Keine Änderungen an den Daten."
+            exit 0
+          fi
+          stand=$(node -p "require('./scripts/coverage/sources.json').DE.stand")
+          branch="data/abdeckung-${stand}-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -q -m "Abdeckungsdaten Bundesnetzagentur, Datenstand ${stand}"
+          git push -q origin "$branch"
+          body="Erzeugt von ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Kachelzahl und erkannte Spalten stehen im Log des Schritts \"Kacheln und Stadtwerte erzeugen\"."
+          if ! gh api "repos/${GITHUB_REPOSITORY}/pulls" -f title="Abdeckungsdaten Datenstand ${stand}" -f head="$branch" -f base=main -f body="$body" --jq .html_url; then
+            echo "::warning::Pull Request konnte nicht automatisch angelegt werden (Einstellung 'Allow GitHub Actions to create pull requests'). Bitte selbst öffnen: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${branch}"
+          fi
