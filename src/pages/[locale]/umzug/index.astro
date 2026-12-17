@@ -1,0 +1,9 @@
+---
+import MovePage from "../../../components/move/MovePage.astro";
+import { sameLang, type Locale } from "../../../lib/i18n";
+
+export function getStaticPaths() {
+  return sameLang("de").map((locale) => ({ params: { locale } }));
+}
+---
+<MovePage locale={Astro.params.locale as Locale} />

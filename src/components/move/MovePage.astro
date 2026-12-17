@@ -1,0 +1,239 @@
+---
+// "Check the signal before you move": one new address, every network, and plans
+// on the best one. Accepts ?a=&lat=&lon= so the embeddable widget can link here.
+import Base from "../../layouts/Base.astro";
+import CoverageSource from "../CoverageSource.astro";
+import { parseLocale, path, t, type Locale } from "../../lib/i18n";
+import { coverageMeta } from "../../lib/coverage-real";
+import { COVERAGE_TEXT } from "../../lib/coverage-text";
+import { MOVE_TEXT, movePath } from "../../lib/move-text";
+import { formatDate } from "../../data/markets";
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const d = t(locale);
+const m = MOVE_TEXT[lang];
+const ct = COVERAGE_TEXT[lang];
+const meta = coverageMeta(market.code);
+const country = market.name[lang];
+
+const config = {
+  lang,
+  country: market.code,
+  currency: market.currency,
+  carriers: market.carriers,
+  plans: market.plans,
+  operators: meta?.operators ?? null,
+  plansPath: Object.fromEntries(market.carriers.map((c) => [c.id, path.plans(locale, c.id)])),
+  text: {
+    levels: d.levels, tech: ct.tech, pick: ct.pick, outside: ct.outside,
+    perMonth: d.perMonth, per4Weeks: d.per4Weeks, unlimited: d.unlimited, months: d.months, monthly: d.monthlyCancel,
+    onNet: d.onNet, toOffer: d.toOffer, then: d.then,
+    verdictKeep: m.verdictKeep(":n"), verdictSwitch: m.verdictSwitch(":n", ":b"), verdictBest: m.verdictBest(":b"),
+    plansFor: m.plansFor(":n"), allPlans: m.allPlans(":n"),
+  },
+};
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: m.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: m.checklistH,
+    inLanguage: lang,
+    step: m.checklist.map(([name, text], i) => ({ "@type": "HowToStep", position: i + 1, name, text })),
+  },
+];
+---
+<Base locale={locale} title={m.title(country)} description={m.desc(country)} altPath={movePath.page} jsonLd={jsonLd}>
+  <section class="band field">
+    <div class="wrap split">
+      <div>
+        <h1>{m.h1}</h1>
+        <p class="lede">{m.lede}</p>
+        <form id="move" class="panel" autocomplete="off" data-config={JSON.stringify(config)}>
+          <div>
+            <label for="newAddr">{m.newAddr}</label>
+            <div class="acw">
+              <input type="text" id="newAddr" placeholder={d.addrPh} role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="newList" />
+              <ul class="ac" id="newList" role="listbox" hidden></ul>
+            </div>
+          </div>
+          <div>
+            <label for="myNet">{m.myNet}</label>
+            <select id="myNet">
+              <option value="">{m.unknownNet}</option>
+              {market.carriers.map((c) => <option value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <button class="btn" type="submit">{m.go}</button>
+        </form>
+        {meta
+          ? <><p class="sample" style="margin-top:14px">{ct.realNote}</p><CoverageSource meta={meta} lang={lang} /></>
+          : <p class="sample" style="margin-top:14px">{ct.sampleCoverage}</p>}
+      </div>
+      <div class="panel result" id="moveResult" aria-live="polite">
+        <div class="emptystate">
+          <span class="meter" data-l="-1" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <p>{m.empty}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="movePlansBand" hidden>
+    <div class="wrap">
+      <h2 id="movePlansH"></h2>
+      <ol class="offers" id="movePlans" style="margin-top:20px"></ol>
+      <p class="mute small" style="margin-top:16px">{d.adNote}{market.plansChecked && ` ${d.pricesChecked(formatDate(market.plansChecked, lang))}`}</p>
+      <p class="links"><a id="movePlansAll" href="#"></a><a href={path.home(locale)}>{m.fullCheck}</a></p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap twocol">
+      <div>
+        <h2>{m.checklistH}</h2>
+        <ol class="steps">
+          {m.checklist.map(([h, p]) => <li><b>{h}</b><span>{p}</span></li>)}
+        </ol>
+      </div>
+      <aside class="panel teaser">
+        <h3>{m.widgetTeaserH}</h3>
+        <p>{m.widgetTeaser}</p>
+        <a class="btn" href={movePath.widget(locale)}>{m.widgetCta}</a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>{m.faqH}</h2>
+      <div class="faq">
+        {m.faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style is:global>
+  #move { display: grid; gap: 14px; }
+  #move label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  #move input[type="text"], #move select { width: 100%; min-height: 48px; border: 2px solid var(--rule); border-radius: var(--r-s); padding: 10px 12px; background: var(--white); color: var(--ink); }
+  #move input[type="text"]:focus, #move select:focus { border-color: var(--blue); outline: none; }
+  #move .btn { justify-self: start; }
+  .verdict { display: block; padding: 12px 20px; font-weight: 700; background: var(--yellow); color: #0d1430; }
+  .verdict.ok { background: color-mix(in srgb, var(--good) 22%, var(--white)); color: var(--ink); }
+  .mv-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(96px, auto); gap: 16px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--rule); }
+  .mv-row.mine .carrier::after { content: "•"; color: var(--mute); margin-inline-start: 2px; }
+  .mv-row .score { font: 800 28px/1 var(--display); text-align: right; }
+  .mv-row .score small { display: block; font: 400 14px var(--body); color: var(--mute); }
+  .twocol { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+  @media (max-width: 900px) { .twocol { grid-template-columns: minmax(0, 1fr); } }
+  .steps { padding: 0; margin: 20px 0 0; list-style: none; counter-reset: s; border-top: 2px solid var(--ink); }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 12px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .steps li::before { content: counter(s); grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; }
+  .steps span { color: var(--mute); }
+  .teaser { border: 2px solid var(--ink); }
+  .teaser h3 { margin-bottom: 10px; }
+  .faq { margin-top: 20px; border-top: 2px solid var(--ink); }
+  .faq details { border-bottom: 1px solid var(--rule); padding: 14px 0; }
+  .faq summary { font-weight: 700; cursor: pointer; min-height: 32px; }
+  .faq p { margin: 10px 0 0; color: var(--mute); max-width: 72ch; }
+</style>
+
+<script>
+  import { attachAutocomplete } from "../../scripts/autocomplete";
+  import { scorePlace } from "../../scripts/place-score";
+  import { level } from "../../lib/coverage";
+  import { offerUrl, planLabel, type Carrier, type Plan } from "../../data/markets";
+
+  const form = document.getElementById("move") as HTMLFormElement;
+  const cfg = JSON.parse(form.dataset.config!) as {
+    lang: "de" | "en"; country: string; currency: string; carriers: Carrier[]; plans: Plan[];
+    operators: string[] | null; plansPath: Record<string, string>; text: Record<string, any>;
+  };
+  const T = cfg.text;
+  const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
+  const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const money = (v: number) => new Intl.NumberFormat(cfg.lang === "de" ? "de-DE" : "en-GB", { style: "currency", currency: cfg.currency }).format(v);
+  const fill = (s: string, n = "", b = "") => s.replace(":n", n).replace(":b", b);
+  const input = $<HTMLInputElement>("newAddr");
+  const myNet = $<HTMLSelectElement>("myNet");
+  const out = $("moveResult");
+  const STORE = `netzcheck:move:${cfg.country}`;
+
+  // Prefill from the widget link (?a=…&lat=…&lon=…) or the visitor's last check.
+  const q = new URLSearchParams(location.search);
+  try {
+    const saved = q.get("a") ? { a: q.get("a"), lat: q.get("lat"), lon: q.get("lon") } : JSON.parse(localStorage.getItem(STORE) || "{}");
+    if (saved.a) {
+      input.value = saved.a;
+      if (saved.lat && saved.lon) { input.dataset.lat = String(saved.lat); input.dataset.lon = String(saved.lon); }
+    }
+    if (saved.net) myNet.value = saved.net;
+  } catch {}
+
+  let runId = 0;
+  async function run() {
+    const addr = input.value.trim();
+    if (!addr) return;
+    const id = ++runId;
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ a: addr, lat: input.dataset.lat, lon: input.dataset.lon, net: myNet.value }));
+    } catch {}
+    out.setAttribute("aria-busy", "true");
+    const res = await scorePlace({
+      country: cfg.country, carriers: cfg.carriers, operators: cfg.operators, address: addr,
+      lat: input.dataset.lat ? +input.dataset.lat : undefined, lon: input.dataset.lon ? +input.dataset.lon : undefined,
+    });
+    if (id !== runId) return;
+    out.removeAttribute("aria-busy");
+    if (!res.ok) {
+      out.innerHTML = `<div class="emptystate"><p>${esc(T[res.reason])}</p></div>`;
+      $("movePlansBand").hidden = true;
+      return;
+    }
+    const best = res.nets[0];
+    const mine = res.nets.find((n) => n.carrier.id === myNet.value);
+    const verdict = !mine
+      ? `<span class="verdict">${esc(fill(T.verdictBest, "", best.carrier.name))}</span>`
+      : mine.score >= 60 || mine === best
+        ? `<span class="verdict ok">${esc(fill(T.verdictKeep, mine.carrier.name))}</span>`
+        : `<span class="verdict">${esc(fill(T.verdictSwitch, mine.carrier.name, best.carrier.name))}</span>`;
+    out.innerHTML = verdict + res.nets.map((n) => `
+      <div class="mv-row${n === mine ? " mine" : ""}">
+        <span class="carrier"><span class="swatch" style="background:${esc(n.carrier.color)}"></span>${esc(n.carrier.name)}</span>
+        <span class="meter" data-l="${level(n.score)}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="score">${n.score}<small>${esc(n.tech === undefined ? T.levels[level(n.score)] : T.tech[n.tech])}</small></span>
+      </div>`).join("");
+
+    // Plans: keep the current network when it is good there, else the best one.
+    const target = mine && mine.score >= 60 ? mine.carrier : best.carrier;
+    const plans = cfg.plans.filter((p) => p.carrier === target.id).sort((a, b) => a.price - b.price).slice(0, 3);
+    $("movePlansH").textContent = fill(T.plansFor, target.name);
+    const all = $<HTMLAnchorElement>("movePlansAll");
+    all.href = cfg.plansPath[target.id];
+    all.textContent = fill(T.allPlans, target.name);
+    $("movePlans").innerHTML = plans.map((p, i) => {
+      const facts = [`${T.onNet} ${target.name}`, p.gb ? `${p.gb} GB` : T.unlimited, p.termMonths > 1 ? `${p.termMonths} ${T.months}` : T.monthly, p.priceAfter ? `${T.then} ${money(p.priceAfter)}` : ""].filter(Boolean);
+      return `<li class="offer${i === 0 ? " pick" : ""}">
+        <div class="what"><span class="carrier"><span class="swatch" style="background:${esc(target.color)}"></span>${esc(planLabel(p))}</span><span class="facts">${facts.map(esc).join(", ")}</span></div>
+        <div class="price">${esc(money(p.listPrice ?? p.price))}<small>${esc(p.billing === "4weeks" ? T.per4Weeks : T.perMonth)}</small></div>
+        <a class="btn" href="${esc(offerUrl(p, `${cfg.lang}-${cfg.country}-move-${i + 1}`))}" rel="sponsored nofollow noopener" target="_blank">${esc(T.toOffer)}</a>
+      </li>`;
+    }).join("");
+    $("movePlansBand").hidden = !plans.length;
+  }
+
+  attachAutocomplete(input, $("newList") as HTMLUListElement, { lang: cfg.lang, country: cfg.country }, () => run());
+  input.addEventListener("change", run);
+  myNet.addEventListener("change", run);
+  form.addEventListener("submit", (e) => { e.preventDefault(); run(); });
+  if (input.value) run();
+</script>
