@@ -14,22 +14,22 @@ const config = {
   carriers: market.carriers,
   plans: market.plans,
   text: {
-    net: d.net, overall: d.overall, plan: d.plan, bestNet: d.bestNet, weakAt: d.weakAt, noWeak: d.noWeak,
-    empty: d.empty, levels: d.levels, perMonth: d.perMonth, unlimited: d.unlimited, noPlan: d.noPlan,
-    overBudget: d.overBudget, onNet: d.onNet, term: d.term, months: d.months, none: d.none, places, toOffer: d.toOffer,
+    overall: d.overall, plan: d.plan, bestNet: d.bestNet, weakAt: d.weakAt, noWeak: d.noWeak,
+    levels: d.levels, perMonth: d.perMonth, unlimited: d.unlimited, noPlan: d.noPlan,
+    overBudget: d.overBudget, onNet: d.onNet, term: d.term, months: d.months, none: d.none, places,
+    toOffer: d.toOffer, recommended: d.recommended, monthly: d.monthlyCancel,
   },
 };
 ---
-<section class="band">
-  <div class="wrap grid2">
+<section class="band field hero">
+  <div class="wrap split">
     <div>
-      <span class="tag">{d.sample}</span>
-      <h1 style="margin-top:14px">{d.h1}</h1>
+      <h1>{d.h1}</h1>
       <p class="lede">{d.lede}</p>
-      <form id="checker" class="card" autocomplete="off" data-config={JSON.stringify(config)}>
+      <form id="checker" class="panel" autocomplete="off" data-config={JSON.stringify(config)}>
         {places.map((label, i) => (
-          <div class="field">
-            <label for={`addr${i}`}>{label}</label>
+          <div class="place">
+            <label for={`addr${i}`}><span class="pin" aria-hidden="true">{i + 1}</span>{label}</label>
             <div class="acw">
               <input type="text" id={`addr${i}`} name={`addr${i}`} placeholder={d.addrPh} role="combobox"
                 aria-autocomplete="list" aria-expanded="false" aria-controls={`list${i}`} />
@@ -38,59 +38,70 @@ const config = {
           </div>
         ))}
         <div class="prefs">
-          <div><label for="gb">{d.dataVol}: <output id="gbOut"></output></label><input type="range" id="gb" min="5" max="200" step="5" value="30" /></div>
-          <div><label for="budget">{d.budget}: <output id="budgetOut"></output></label><input type="range" id="budget" min="5" max="80" step="5" value="35" /></div>
+          <div><label for="gb">{d.dataVol} <output id="gbOut"></output></label><input type="range" id="gb" min="5" max="200" step="5" value="30" /></div>
+          <div><label for="budget">{d.budget} <output id="budgetOut"></output></label><input type="range" id="budget" min="5" max="80" step="5" value="35" /></div>
         </div>
-        <button class="btn" type="submit">{d.go}</button>
-        <p class="mute small">{d.sampleNote}</p>
       </form>
+      <p class="sample" style="margin-top:14px">{d.sampleNote}</p>
     </div>
-    <div class="card matrix" id="result" aria-live="polite"><p class="mute">{d.empty}</p></div>
+    <div class="panel result" id="result" aria-live="polite">
+      <div class="emptystate">
+        <span class="meter" data-l="-1" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <p>{d.empty}</p>
+      </div>
+    </div>
   </div>
 </section>
-<section class="band dark" id="plansBand" hidden>
+<section class="band" id="plansBand" hidden>
   <div class="wrap">
-    <h2>{d.plan}</h2>
-    <div class="cards" id="plans" style="margin-top:20px"></div>
+    <h2>{d.plansForYou}</h2>
+    <p class="lede">{d.plansForYouLede}</p>
+    <ol class="offers" id="plans"></ol>
     <p class="mute small" style="margin-top:16px">{d.adNote}</p>
   </div>
 </section>
 
-<style>
-  form { display: grid; gap: 14px; }
-  label { font-weight: 600; font-size: 15px; display: block; margin-bottom: 4px; }
-  input[type="text"] { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--panel); color: var(--ink); }
-  input[type="range"] { width: 100%; accent-color: var(--red); min-height: 44px; }
-  .prefs { display: flex; flex-wrap: wrap; gap: 16px; }
-  .prefs > div { flex: 1 1 160px; }
-  .acw { position: relative; }
-  .matrix { overflow-x: auto; }
-</style>
 <style is:global>
-  .ac { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); max-height: 320px; overflow: auto; }
-  .ac li { padding: 10px 12px; border-radius: 6px; cursor: pointer; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
-  .ac li small { color: var(--mute); font-size: 13px; }
-  .ac li[aria-selected="true"] { background: var(--soft); }
-  .mx { display: grid; min-width: 520px; }
-  .mx > div { padding: 12px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-  .mx .h { font-weight: 600; font-size: 14px; color: var(--mute); }
-  .mx .best { background: var(--soft); }
-  .mx .tot { font: 700 22px "Inter Tight", Inter, sans-serif; }
-  .bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 28px; }
-  .bars b { width: 7px; border-radius: 2px; background: var(--line); }
-  .bars b.on { background: var(--ink); }
-  .bars.weak b.on { background: var(--red); }
-  .sc { font-size: 13px; color: var(--mute); }
-  .winner { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
-  .winner strong { font: 700 clamp(22px, 3vw, 30px) "Inter Tight", Inter, sans-serif; }
-  .plan.top { background: #fff; color: #0b0c0d; }
-  .plan .sc { color: inherit; opacity: .75; }
+  .hero h1 { color: #fff; max-width: 14ch; }
+  #checker { display: grid; gap: 14px; }
+  #checker label { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .pin { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 13px; }
+  #checker input[type="text"] { width: 100%; min-height: 48px; border: 2px solid var(--rule); border-radius: var(--r-s); padding: 10px 12px; background: var(--white); color: var(--ink); }
+  #checker input[type="text"]:focus { border-color: var(--blue); outline: none; }
+  #checker input[type="range"] { width: 100%; accent-color: var(--blue); min-height: 44px; }
+  #checker output { font-weight: 400; color: var(--mute); margin-inline-start: auto; }
+  .prefs { display: flex; flex-wrap: wrap; gap: 8px 20px; border-top: 1px solid var(--rule); padding-top: 14px; }
+  .prefs > div { flex: 1 1 180px; }
+  .acw { position: relative; }
+  .ac { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--white); border: 1px solid var(--rule); border-radius: var(--r-m); box-shadow: 0 12px 32px rgb(13 20 48 / 0.2); max-height: 320px; overflow: auto; }
+  .ac li { padding: 10px 12px; border-radius: var(--r-s); cursor: pointer; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+  .ac li small { color: var(--mute); font-size: 14px; }
+  .ac li[aria-selected="true"] { background: var(--paper); }
+
+  .result { padding: 0; overflow: hidden; }
+  .emptystate { padding: 48px 24px; display: grid; place-items: center; text-align: center; color: var(--mute); gap: 12px; }
+  .emptystate .meter { height: 56px; gap: 6px; }
+  .emptystate .meter i { width: 14px; }
+  .net { padding: 18px 20px; border-top: 1px solid var(--rule); display: grid; gap: 12px; }
+  .net:first-child { border-top: 0; }
+  .net-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .net-head .score { margin-inline-start: auto; font: 800 40px/1 var(--display); font-stretch: 100%; }
+  .net-head .score small { font: 400 14px var(--body); color: var(--mute); margin-inline-start: 4px; }
+  .rec { display: block; background: var(--yellow); color: #0d1430; font-weight: 700; font-size: 14px; padding: 6px 20px; }
+  .net.best { background: color-mix(in srgb, var(--yellow) 14%, var(--white)); }
+  .spots { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .spot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center; }
+  .spot .meter { grid-row: span 2; }
+  .spot b { font-size: 15px; }
+  .spot span { font-size: 14px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .net-plan { font-size: 15px; color: var(--mute); }
+  .net-plan strong { color: var(--ink); }
 </style>
 
 <script>
-  import { sampleScore, level, overall } from "../lib/coverage";
+  import { scoreFor, level, overall } from "../lib/coverage";
   import { attachAutocomplete } from "../scripts/autocomplete";
-  import { offerUrl, type Plan, type Carrier } from "../data/markets";
+  import { offerUrl, planLabel, type Plan, type Carrier } from "../data/markets";
 
   const form = document.getElementById("checker") as HTMLFormElement;
   const cfg = JSON.parse(form.dataset.config!) as {
@@ -102,6 +113,8 @@ const config = {
   const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
   const money = (v: number) => new Intl.NumberFormat(cfg.lang === "de" ? "de-DE" : "en-GB", { style: "currency", currency: cfg.currency }).format(v);
   const STORE = `netzcheck:${cfg.country}`;
+  const resultEl = $("result");
+  const emptyHtml = resultEl.innerHTML;
 
   const inputs = [0, 1, 2].map((i) => $<HTMLInputElement>(`addr${i}`));
   const gb = $<HTMLInputElement>("gb"), budget = $<HTMLInputElement>("budget");
@@ -117,10 +130,8 @@ const config = {
     try { localStorage.setItem(STORE, JSON.stringify({ addr: inputs.map((e) => e.value), gb: gb.value, budget: budget.value })); } catch {}
   };
 
-  const bars = (s: number) => {
-    const l = level(s);
-    return `<span class="bars${l === 0 ? " weak" : ""}" aria-hidden="true">${[8, 14, 20, 28].map((h, i) => `<b class="${i <= l ? "on" : ""}" style="height:${h}px"></b>`).join("")}</span>`;
-  };
+  const meter = (s: number) => `<span class="meter" data-l="${level(s)}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
+  const gbText = (p: Plan) => (p.gb ? `${p.gb} GB` : T.unlimited);
 
   function planFor(carrierId: string, minGb: number, maxPrice: number) {
     const ok = cfg.plans.filter((p) => p.carrier === carrierId && (p.gb === 0 || p.gb >= minGb)).sort((a, b) => a.price - b.price);
@@ -131,48 +142,54 @@ const config = {
     $("gbOut").textContent = `${gb.value} GB`;
     $("budgetOut").textContent = money(+budget.value);
     const places = inputs.map((el, i) => ({ label: T.places[i], addr: el.value.trim() })).filter((p) => p.addr);
-    const res = $("result"), plansEl = $("plans");
     $("plansBand").hidden = !places.length;
-    if (!places.length) { res.innerHTML = `<p class="mute">${esc(T.empty)}</p>`; plansEl.innerHTML = ""; return; }
+    if (!places.length) { resultEl.innerHTML = emptyHtml; $("plans").innerHTML = ""; return; }
 
-    const nets = cfg.carriers.map((c) => {
-      const s = places.map((p) => sampleScore(p.addr, c.id));
-      return { ...c, s, total: overall(s), plan: planFor(c.id, +gb.value, +budget.value) };
-    });
-    const best = nets.reduce((a, b) => (b.total > a.total ? b : a));
-    const cols = `minmax(110px,1.2fr) repeat(${places.length},minmax(90px,1fr)) minmax(64px,.6fr) minmax(150px,1.3fr)`;
-    let h = `<div class="mx" style="grid-template-columns:${cols}"><div class="h">${esc(T.net)}</div>`;
-    h += places.map((p) => `<div class="h">${esc(p.label)}<span class="sc">${esc(p.addr)}</span></div>`).join("");
-    h += `<div class="h">${esc(T.overall)}</div><div class="h">${esc(T.plan)}</div>`;
-    for (const n of nets) {
-      const b = n === best ? ' class="best"' : "";
-      h += `<div${b}><span class="net"><span class="dot" style="background:${esc(n.color)}"></span>${esc(n.name)}</span></div>`;
-      h += n.s.map((s) => `<div${b}>${bars(s)}<span class="sc">${esc(T.levels[level(s)])} · ${s}</span></div>`).join("");
-      h += `<div${b}><span class="tot">${n.total}</span></div>`;
-      h += n.plan
-        ? `<div${b}><strong>${esc(n.plan.brand)} · ${esc(n.plan.name)}</strong><span class="sc">${esc(money(n.plan.price))} ${esc(T.perMonth)} · ${n.plan.gb ? n.plan.gb + " GB" : esc(T.unlimited)}${n.plan.price > +budget.value ? " · " + esc(T.overBudget) : ""}</span></div>`
-        : `<div${b}><span class="sc">${esc(T.noPlan)}</span></div>`;
-    }
-    h += "</div>";
-    const weak = places.filter((_, i) => best.s[i] < 60).map((p) => p.label);
-    h += `<div class="winner"><span class="mute">${esc(T.bestNet)}</span><strong>${esc(best.name)}${best.plan ? " · " + esc(best.plan.brand) + " " + esc(best.plan.name) : ""}</strong><span class="mute">${weak.length ? esc(T.weakAt) + " " + esc(weak.join(", ")) : esc(T.noWeak)}</span></div>`;
-    res.innerHTML = h;
+    const minGb = +gb.value, maxPrice = +budget.value;
+    // One computation feeds both the network list and the offers below, so they always agree.
+    const nets = cfg.carriers
+      .map((c) => {
+        const s = places.map((p) => scoreFor(p.addr, c.id));
+        return { ...c, s, total: overall(s), plan: planFor(c.id, minGb, maxPrice) };
+      })
+      .sort((a, b) => b.total - a.total);
+    const best = nets[0];
 
-    // Plan cards: best network quality first, then price; within budget first.
+    resultEl.innerHTML = nets.map((n) => {
+      const isBest = n === best;
+      const weak = places.filter((_, i) => n.s[i] < 60).map((p) => p.label);
+      return `${isBest ? `<span class="rec">${esc(T.bestNet)}${weak.length ? `, ${esc(T.weakAt)} ${esc(weak.join(", "))}` : `, ${esc(T.noWeak)}`}</span>` : ""}
+      <div class="net${isBest ? " best" : ""}">
+        <div class="net-head">
+          <span class="carrier"><span class="swatch" style="background:${esc(n.color)}"></span>${esc(n.name)}</span>
+          <span class="score">${n.total}<small>${esc(T.overall)}</small></span>
+        </div>
+        <div class="spots">${places.map((p, i) => `<div class="spot">${meter(n.s[i])}<b>${esc(p.label)}: ${esc(T.levels[level(n.s[i])])}</b><span title="${esc(p.addr)}">${esc(p.addr)}</span></div>`).join("")}</div>
+        <div class="net-plan">${n.plan
+          ? `${esc(T.plan)}: <strong>${esc(planLabel(n.plan))}</strong>, ${esc(money(n.plan.price))} ${esc(T.perMonth)}, ${esc(gbText(n.plan))}${n.plan.price > maxPrice ? `, ${esc(T.overBudget)}` : ""}`
+          : esc(T.noPlan)}</div>
+      </div>`;
+    }).join("");
+
+    // Offers: same ranking as above (network score first, then price), within budget first.
     const rank = new Map(nets.map((n) => [n.id, n.total]));
-    const fits = cfg.plans.filter((p) => p.gb === 0 || p.gb >= +gb.value)
+    const fits = cfg.plans.filter((p) => p.gb === 0 || p.gb >= minGb)
       .sort((a, b) => rank.get(b.carrier)! - rank.get(a.carrier)! || a.price - b.price);
-    const shown = [...fits.filter((p) => p.price <= +budget.value), ...fits.filter((p) => p.price > +budget.value)].slice(0, 6);
-    plansEl.innerHTML = shown.length ? shown.map((p, i) => {
+    const shown = [...fits.filter((p) => p.price <= maxPrice), ...fits.filter((p) => p.price > maxPrice)].slice(0, 6);
+    const pick = best.plan && best.plan.price <= maxPrice ? best.plan : undefined;
+    $("plans").innerHTML = shown.length ? shown.map((p, i) => {
       const c = cfg.carriers.find((x) => x.id === p.carrier)!;
-      return `<article class="plan${i === 0 && p.price <= +budget.value ? " top" : ""}">
-        <span class="net"><span class="dot" style="background:${esc(c.color)}"></span>${esc(p.brand)} · ${esc(p.name)}</span>
-        <span class="sc">${esc(T.onNet)} ${esc(c.name)}</span>
-        <span class="price">${esc(money(p.price))} <small>${esc(T.perMonth)}</small></span>
-        <ul><li>${p.gb ? p.gb + " GB" : esc(T.unlimited)}</li><li>${esc(T.term)}: ${p.termMonths > 1 ? p.termMonths + " " + esc(T.months) : esc(T.none)}</li><li>${esc(T.overall)}: ${rank.get(p.carrier)}/100</li></ul>
+      const facts = [`${T.onNet} ${c.name}`, gbText(p), p.termMonths > 1 ? `${p.termMonths} ${T.months}` : T.monthly, p.price > maxPrice ? T.overBudget : ""].filter(Boolean);
+      return `<li class="offer${p === pick ? " pick" : ""}">
+        <div class="what">
+          ${p === pick ? `<b class="small">${esc(T.recommended)}</b>` : ""}
+          <span class="carrier"><span class="swatch" style="background:${esc(c.color)}"></span>${esc(planLabel(p))}</span>
+          <span class="facts">${facts.map(esc).join(", ")}</span>
+        </div>
+        <div class="price">${esc(money(p.price))}<small>${esc(T.perMonth)}</small></div>
         <a class="btn" href="${esc(offerUrl(p, `${cfg.lang}-${cfg.country}-check-${i + 1}`))}" rel="sponsored nofollow noopener" target="_blank">${esc(T.toOffer)}</a>
-      </article>`;
-    }).join("") : `<p>${esc(T.noPlan)}</p>`;
+      </li>`;
+    }).join("") : `<li class="offer"><span>${esc(T.noPlan)}</span></li>`;
   }
 
   inputs.forEach((el, i) =>
@@ -181,7 +198,9 @@ const config = {
       const next = inputs[i + 1]; if (next && !next.value) next.focus();
     }),
   );
-  form.addEventListener("input", () => { persist(); render(); });
+  // Addresses are scored when chosen or when the field is left, not on every keystroke.
+  inputs.forEach((el) => el.addEventListener("change", () => { persist(); render(); }));
+  [gb, budget].forEach((el) => el.addEventListener("input", () => { persist(); render(); }));
   form.addEventListener("submit", (e) => { e.preventDefault(); persist(); render(); });
   render();
 </script>

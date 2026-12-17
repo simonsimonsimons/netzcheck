@@ -5,7 +5,7 @@ import Base from "../../../../../layouts/Base.astro";
 import PlanCard from "../../../../../components/PlanCard.astro";
 import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../../../lib/i18n";
 import { cheapestPlan } from "../../../../../data/markets";
-import { outageStatus } from "../../../../../data/outages";
+import { outageStatus, OUTAGE_THRESHOLD } from "../../../../../data/outages";
 
 export function getStaticPaths() {
   return LOCALES.flatMap((locale) => {
@@ -23,7 +23,9 @@ const d = t(locale);
 const net = market.carriers.find((c) => c.id === carrierId)!;
 const city = market.cities.find((c) => c.slug === citySlug)!;
 const st = outageStatus(market.code, net.id, city.slug);
-const maxH = Math.max(...st.hourly, 1);
+// Fixed scale with headroom, so a quiet day looks quiet and the threshold line sits in the same place on every page.
+const yMax = Math.max(60, ...st.hourly);
+const thresholdPct = (OUTAGE_THRESHOLD / yMax) * 100;
 
 // Alternatives: cheapest plan on each other carrier that has no outage in this city.
 const alternatives = market.carriers
@@ -62,56 +64,71 @@ const jsonLd = [
 ---
 <Base locale={locale} title={d.outageTitle(net.name, city.name)} description={d.outageDesc(net.name, city.name)}
   altPath={(l) => path.outage(l, net.id, city.slug)} jsonLd={jsonLd}>
-  <section class="band">
-    <div class="wrap grid2">
+  <section class:list={["band", "field", { alarm: st.active }]}>
+    <div class="wrap split">
       <div>
-        <nav aria-label="Breadcrumb" class="mute small crumbs"><a href={path.home(locale)}>Netzcheck</a> › <a href={path.outages(locale)}>{d.navOutages}</a> › {net.name} {city.name}</nav>
-        <h1 style="margin-top:10px">{d.outageH1(net.name, city.name)}</h1>
+        <nav aria-label="Breadcrumb" class="crumbs small"><a href={path.home(locale)}>Netzcheck</a> / <a href={path.outages(locale)}>{d.navOutages}</a> / {net.name} {city.name}</nav>
+        <h1>{d.outageH1(net.name, city.name)}</h1>
         <p class="lede">{d.outageDesc(net.name, city.name)}</p>
-        <p><span class:list={["tag", { ok: !st.active }]}>{st.active ? d.statusActive : d.statusOk}</span> <span class="tag ok">{d.sample}</span></p>
+        <p><span class:list={["status", { down: st.active }]}>{st.active ? d.statusActive : d.statusOk}</span></p>
         <form class="report" data-thanks={d.reportThanks}>
-          <button class="btn" type="submit">{d.report}</button>
+          <button class="btn quiet" type="submit">{d.report}</button>
         </form>
       </div>
-      <div class="card">
-        <p style="margin:0 0 10px"><strong style="font-size:28px">{st.reports24h}</strong> <span class="mute">{d.reports24}</span></p>
-        <div class="spark" aria-hidden="true">
-          {st.hourly.map((v) => <span class:list={{ hi: v > 10 }} style={`height:${(v / maxH) * 100}%`}></span>)}
+      <figure class="panel chart">
+        <figcaption><strong>{st.reports24h}</strong> {d.reports24}</figcaption>
+        <div class="plot" role="img" aria-label={`${d.chartLabel}: ${st.hourly.join(", ")}`}>
+          <span class="threshold" style={`bottom:${thresholdPct}%`}><span>{d.normalLevel}</span></span>
+          {st.hourly.map((v) => <span class:list={["col", { hi: v > OUTAGE_THRESHOLD }]} style={`height:${Math.max((v / yMax) * 100, 1)}%`}></span>)}
         </div>
-        <p class="mute small" style="display:flex;justify-content:space-between;margin:6px 0 0"><span>−24 h</span><span>{lang === "de" ? "jetzt" : "now"}</span></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="band dark">
-    <div class="wrap">
-      <h2>{d.alternatives(city.name)}</h2>
-      <div class="cards" style="margin-top:20px">
-        {alternatives.map((p, i) => <PlanCard plan={p} market={market} locale={locale} highlight={i === 0} subId={`${locale}-outage-${net.id}-${city.slug}-${i + 1}`} />)}
-      </div>
-      <p class="mute small" style="margin-top:16px">{d.adNote}</p>
-      <p style="margin-top:20px"><a class="btn" href={path.home(locale)}>{d.checkCta}</a></p>
+        <p class="axis small mute"><span>{d.hoursAgo}</span><span>{d.now}</span></p>
+        <p class="small mute" style="margin:0">{d.sampleNote}</p>
+      </figure>
     </div>
   </section>
 
   <section class="band">
     <div class="wrap">
-      <h2>{d.faq}</h2>
-      {faq.map(([q, a]) => <details class="faq"><summary>{q}</summary><p>{a}</p></details>)}
-      <h2 style="margin-top:32px">{d.otherNets}</h2>
-      <ul class="links" style="margin-top:12px">
-        {market.carriers.filter((c) => c.id !== net.id).map((c) => <li><a href={path.outage(locale, c.id, city.slug)}>{d.outageH1(c.name, city.name)}</a></li>)}
-      </ul>
-      <h2 style="margin-top:32px">{d.otherCities}</h2>
-      <ul class="links" style="margin-top:12px">
-        {market.cities.filter((c) => c.slug !== city.slug).map((c) => <li><a href={path.outage(locale, net.id, c.slug)}>{d.outageH1(net.name, c.name)}</a></li>)}
-      </ul>
+      <h2>{d.alternatives(city.name)}</h2>
+      <ol class="offers" style="margin-top:20px">
+        {alternatives.map((p, i) => <PlanCard plan={p} market={market} locale={locale} pick={i === 0} subId={`${locale}-outage-${net.id}-${city.slug}-${i + 1}`} />)}
+      </ol>
+      <p class="mute small" style="margin-top:16px">{d.adNote}</p>
+      <p style="margin-top:24px"><a class="btn quiet" href={path.home(locale)}>{d.checkCta}</a></p>
+    </div>
+  </section>
+
+  <section class="band" style="padding-top:0">
+    <div class="wrap split">
+      <div>
+        <h2>{d.faq}</h2>
+        {faq.map(([q, a]) => <details class="faq"><summary>{q}</summary><p>{a}</p></details>)}
+      </div>
+      <div>
+        <h3>{d.otherNets}</h3>
+        <ul class="links">
+          {market.carriers.filter((c) => c.id !== net.id).map((c) => <li><a href={path.outage(locale, c.id, city.slug)}>{d.outageH1(c.name, city.name)}</a></li>)}
+        </ul>
+        <h3 style="margin-top:28px">{d.otherCities}</h3>
+        <ul class="links">
+          {market.cities.filter((c) => c.slug !== city.slug).map((c) => <li><a href={path.outage(locale, net.id, c.slug)}>{d.outageH1(net.name, c.name)}</a></li>)}
+        </ul>
+      </div>
     </div>
   </section>
 </Base>
 <style>
-  .crumbs a { color: inherit; }
-  .report { margin-top: 16px; }
+  .alarm { background: #b3261e; }
+  .crumbs { margin-bottom: 14px; opacity: 0.85; }
+  .report { margin-top: 20px; }
+  .chart { margin: 0; display: grid; gap: 10px; }
+  .chart figcaption strong { font: 800 44px/1 var(--display); margin-inline-end: 6px; }
+  .plot { position: relative; height: 180px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 2px solid var(--ink); }
+  .col { flex: 1; background: var(--rule); border-radius: 2px 2px 0 0; }
+  .col.hi { background: var(--weak); }
+  .threshold { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--mute); }
+  .threshold span { position: absolute; right: 0; bottom: 4px; font-size: 13px; color: var(--mute); background: var(--white); padding: 0 4px; }
+  .axis { display: flex; justify-content: space-between; margin: 0; }
 </style>
 <script>
   // Placeholder: in production this posts to the reports API (rate-limited, anonymous).

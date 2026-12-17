@@ -152,6 +152,9 @@ export function offerUrl(plan: Plan, subId: string): string {
   return u.href;
 }
 
+/** "fraenk" instead of "fraenk fraenk", "O2 Mobile M" stays as is. */
+export const planLabel = (p: Plan) => (p.name.toLowerCase().startsWith(p.brand.toLowerCase()) ? p.name : `${p.brand} ${p.name}`);
+
 export function formatPrice(value: number, currency: Market["currency"], lang: Lang): string {
   const locale = lang === "de" ? "de-DE" : "en-GB";
   return new Intl.NumberFormat(locale, { style: "currency", currency }).format(value);
