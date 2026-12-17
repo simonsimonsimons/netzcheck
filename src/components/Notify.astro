@@ -1,0 +1,88 @@
+---
+// Sign-up for outage alerts (outage pages) or the contract-end reminder (start page).
+// One component and one API for both, by Web Push or email with double opt-in.
+import { parseLocale, path, type Locale } from "../lib/i18n";
+import { notifyText } from "../lib/notify-text";
+
+interface Props {
+  locale: Locale;
+  kind: "outage" | "reminder";
+  /** outage: watched network and city */
+  carrier?: string;
+  city?: string;
+}
+const { locale, kind, carrier, city } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const n = notifyText(lang);
+const net = market.carriers.find((c) => c.id === carrier);
+const cityObj = market.cities.find((c) => c.slug === city);
+const uid = `n-${kind}-${carrier ?? "x"}-${city ?? "x"}`;
+// Earliest end date: tomorrow. Latest: three years ahead.
+const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+const config = {
+  kind, locale, country: market.code, carrier: carrier ?? null, city: city ?? null,
+  carriers: Object.fromEntries(market.carriers.map((c) => [c.id, c.name])),
+  text: {
+    pending: n.pending, active: kind === "outage" ? n.activeAlert : n.activeReminder, already: n.already,
+    errors: n.errors, unavailable: n.unavailable, pushOffDone: n.pushOffDone,
+    remWithCheck: n.remWithCheck("{net}"), remNoCheck: n.remNoCheck,
+  },
+};
+---
+<div class="panel notify" data-notify={JSON.stringify(config)}>
+  <h2>{kind === "outage" ? n.alertH : n.remH}</h2>
+  <p class="mute">{kind === "outage" ? n.alertLede(net?.name ?? "") : n.remLede}</p>
+  <form novalidate>
+    {kind === "outage" && cityObj && (
+      <fieldset>
+        <label><input type="radio" name="scope" value={cityObj.slug} checked /> {n.scopeCity(cityObj.name)}</label>
+        <label><input type="radio" name="scope" value="" /> {n.scopeAll(market.name[lang])}</label>
+      </fieldset>
+    )}
+    {kind === "reminder" && (
+      <div class="row">
+        <label for={`${uid}-date`}>{n.endLabel}</label>
+        <input type="date" id={`${uid}-date`} name="endDate" min={day(1)} max={day(365 * 3 - 1)} required />
+        <p class="small mute" data-hint>{n.remNoCheck}</p>
+      </div>
+    )}
+    <fieldset class="channels">
+      <legend class="small">{n.channel}</legend>
+      <label data-ch="push"><input type="radio" name="channel" value="push" /> {n.channelPush}</label>
+      <label data-ch="email"><input type="radio" name="channel" value="email" /> {n.channelEmail}</label>
+    </fieldset>
+    <div class="row" data-email hidden>
+      <label for={`${uid}-email`}>{n.emailLabel}</label>
+      <input type="email" id={`${uid}-email`} name="email" autocomplete="email" placeholder={n.emailPh} />
+    </div>
+    <label class="consent small"><input type="checkbox" name="consent" required /> <span>{n.consent} <a href={path.privacy(locale)}>{n.privacyLink}</a></span></label>
+    <button class="btn" type="submit">{kind === "outage" ? n.submitAlert : n.submitReminder}</button>
+    <p class="msg small" role="status" aria-live="polite"></p>
+  </form>
+  <button type="button" class="off small" data-push-off hidden>{n.pushOff}</button>
+</div>
+<style>
+  .notify { display: grid; gap: 12px; max-width: 640px; }
+  .notify [hidden] { display: none !important; }
+  .notify h2 { font-size: clamp(22px, 2.6vw, 28px); }
+  .notify p { margin: 0; }
+  form { display: grid; gap: 14px; }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+  legend { padding: 0; margin-bottom: 4px; color: var(--mute); width: 100%; }
+  fieldset label, .consent { display: flex; gap: 8px; align-items: flex-start; min-height: 32px; cursor: pointer; }
+  input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--blue); flex: none; }
+  .row { display: grid; gap: 6px; }
+  .row label { font-weight: 700; }
+  input[type="email"], input[type="date"] { min-height: 48px; padding: 10px 12px; border: 2px solid var(--rule); border-radius: var(--r-s); background: var(--white); color: var(--ink); max-width: 360px; }
+  input:focus-visible { border-color: var(--blue); }
+  .btn { justify-self: start; }
+  .msg:empty { display: none; }
+  .msg { font-weight: 700; }
+  .msg.err { color: var(--weak); }
+  .off { justify-self: start; background: none; border: 0; padding: 8px 0; color: var(--mute); text-decoration: underline; cursor: pointer; }
+  label[data-disabled] { opacity: 0.5; cursor: not-allowed; }
+</style>
+<script>
+  import { initNotify } from "../scripts/notify";
+  document.querySelectorAll<HTMLElement>("[data-notify]").forEach(initNotify);
+</script>

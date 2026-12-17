@@ -14,3 +14,7 @@
   Cache-Control: public, max-age=3600
 /embed.js
   Cache-Control: public, max-age=86400
+
+# Service worker for push notifications: always fetch the current version
+/sw.js
+  Cache-Control: no-cache
