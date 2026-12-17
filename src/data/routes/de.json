@@ -1,0 +1,37 @@
+{
+  "_comment": "Commuter and long-distance routes in Germany for the dead-zone route pages. Stops are [name, lat, lon, city slug or null] in travel order; the first and last name the route. kind 'rail' is routed on the railway network, 'road' on the motorway network (BRouter, OpenStreetMap data). Adding a route here is enough: the next deploy fetches its course and computes coverage along it.",
+  "routes": [
+    { "slug": "ice-hamburg-berlin", "kind": "rail", "line": "ICE", "stops": [
+      ["Hamburg Hbf", 53.5530, 10.0069, "hamburg"], ["Ludwigslust", 53.3329, 11.4994, null], ["Wittenberge", 52.9967, 11.7556, null], ["Berlin-Spandau", 52.5345, 13.1975, null], ["Berlin Hbf", 52.5251, 13.3694, "berlin"]] },
+    { "slug": "ice-berlin-muenchen", "kind": "rail", "line": "ICE", "stops": [
+      ["Berlin Hbf", 52.5251, 13.3694, "berlin"], ["Lutherstadt Wittenberg", 51.8675, 12.6625, null], ["Leipzig Hbf", 51.3454, 12.3820, "leipzig"], ["Erfurt Hbf", 50.9726, 11.0379, null], ["Coburg", 50.2632, 10.9633, null], ["Bamberg", 49.9006, 10.8995, null], ["Nürnberg Hbf", 49.4456, 11.0825, null], ["Ingolstadt Hbf", 48.7445, 11.4374, null], ["München Hbf", 48.1402, 11.5600, "muenchen"]] },
+    { "slug": "ice-koeln-frankfurt", "kind": "rail", "line": "ICE", "stops": [
+      ["Köln Hbf", 50.9430, 6.9590, "koeln"], ["Siegburg/Bonn", 50.7940, 7.2027, null], ["Montabaur", 50.4447, 7.8256, null], ["Limburg Süd", 50.3825, 8.0963, null], ["Frankfurt Flughafen", 50.0532, 8.5703, null], ["Frankfurt Hbf", 50.1070, 8.6633, "frankfurt"]] },
+    { "slug": "ice-hamburg-frankfurt", "kind": "rail", "line": "ICE", "stops": [
+      ["Hamburg Hbf", 53.5530, 10.0069, "hamburg"], ["Lüneburg", 53.2497, 10.4200, null], ["Uelzen", 52.9683, 10.5582, null], ["Hannover Hbf", 52.3767, 9.7410, null], ["Göttingen", 51.5365, 9.9269, null], ["Kassel-Wilhelmshöhe", 51.3129, 9.4466, null], ["Fulda", 50.5546, 9.6840, null], ["Frankfurt Hbf", 50.1070, 8.6633, "frankfurt"]] },
+    { "slug": "ice-frankfurt-muenchen", "kind": "rail", "line": "ICE", "stops": [
+      ["Frankfurt Hbf", 50.1070, 8.6633, "frankfurt"], ["Hanau Hbf", 50.1213, 8.9298, null], ["Aschaffenburg", 49.9805, 9.1438, null], ["Würzburg Hbf", 49.8018, 9.9358, null], ["Nürnberg Hbf", 49.4456, 11.0825, null], ["Ingolstadt Hbf", 48.7445, 11.4374, null], ["München Hbf", 48.1402, 11.5600, "muenchen"]] },
+    { "slug": "ice-stuttgart-muenchen", "kind": "rail", "line": "ICE", "stops": [
+      ["Stuttgart Hbf", 48.7840, 9.1817, "stuttgart"], ["Ulm Hbf", 48.3995, 9.9827, null], ["Augsburg Hbf", 48.3655, 10.8856, null], ["München Hbf", 48.1402, 11.5600, "muenchen"]] },
+    { "slug": "ice-frankfurt-stuttgart", "kind": "rail", "line": "ICE", "stops": [
+      ["Frankfurt Hbf", 50.1070, 8.6633, "frankfurt"], ["Mannheim Hbf", 49.4795, 8.4697, null], ["Stuttgart Hbf", 48.7840, 9.1817, "stuttgart"]] },
+    { "slug": "ice-koeln-berlin", "kind": "rail", "line": "ICE", "stops": [
+      ["Köln Hbf", 50.9430, 6.9590, "koeln"], ["Düsseldorf Hbf", 51.2200, 6.7942, "duesseldorf"], ["Duisburg Hbf", 51.4297, 6.7757, null], ["Essen Hbf", 51.4514, 7.0138, null], ["Dortmund Hbf", 51.5178, 7.4593, null], ["Hamm", 51.6781, 7.8081, null], ["Bielefeld Hbf", 52.0293, 8.5326, null], ["Hannover Hbf", 52.3767, 9.7410, null], ["Wolfsburg", 52.4295, 10.7878, null], ["Stendal", 52.5947, 11.8551, null], ["Berlin-Spandau", 52.5345, 13.1975, null], ["Berlin Hbf", 52.5251, 13.3694, "berlin"]] },
+    { "slug": "ic-hamburg-koeln", "kind": "rail", "line": "IC/ICE", "stops": [
+      ["Hamburg Hbf", 53.5530, 10.0069, "hamburg"], ["Bremen Hbf", 53.0832, 8.8136, null], ["Osnabrück Hbf", 52.2725, 8.0617, null], ["Münster Hbf", 51.9566, 7.6352, null], ["Dortmund Hbf", 51.5178, 7.4593, null], ["Essen Hbf", 51.4514, 7.0138, null], ["Duisburg Hbf", 51.4297, 6.7757, null], ["Düsseldorf Hbf", 51.2200, 6.7942, "duesseldorf"], ["Köln Hbf", 50.9430, 6.9590, "koeln"]] },
+    { "slug": "re-leipzig-dresden", "kind": "rail", "line": "RE/ICE", "stops": [
+      ["Leipzig Hbf", 51.3454, 12.3820, "leipzig"], ["Riesa", 51.3086, 13.2930, null], ["Dresden Hbf", 51.0404, 13.7320, null]] },
+    { "slug": "re-duesseldorf-dortmund", "kind": "rail", "line": "RE/S-Bahn", "stops": [
+      ["Düsseldorf Hbf", 51.2200, 6.7942, "duesseldorf"], ["Duisburg Hbf", 51.4297, 6.7757, null], ["Essen Hbf", 51.4514, 7.0138, null], ["Bochum Hbf", 51.4787, 7.2232, null], ["Dortmund Hbf", 51.5178, 7.4593, null]] },
+    { "slug": "a9-muenchen-nuernberg", "kind": "road", "line": "A9", "stops": [
+      ["München", 48.1374, 11.5755, "muenchen"], ["Ingolstadt", 48.7665, 11.4258, null], ["Nürnberg", 49.4521, 11.0767, null]] },
+    { "slug": "a8-stuttgart-muenchen", "kind": "road", "line": "A8", "stops": [
+      ["Stuttgart", 48.7758, 9.1829, "stuttgart"], ["Ulm", 48.4011, 9.9876, null], ["Augsburg", 48.3705, 10.8978, null], ["München", 48.1374, 11.5755, "muenchen"]] },
+    { "slug": "a7-hamburg-hannover", "kind": "road", "line": "A7", "stops": [
+      ["Hamburg", 53.5511, 9.9937, "hamburg"], ["Soltau", 52.9860, 9.8430, null], ["Hannover", 52.3759, 9.7320, null]] },
+    { "slug": "a3-koeln-frankfurt", "kind": "road", "line": "A3", "stops": [
+      ["Köln", 50.9375, 6.9603, "koeln"], ["Montabaur", 50.4370, 7.8300, null], ["Limburg", 50.3836, 8.0503, null], ["Frankfurt", 50.1109, 8.6821, "frankfurt"]] },
+    { "slug": "a2-berlin-hannover", "kind": "road", "line": "A2", "stops": [
+      ["Berlin", 52.5200, 13.4050, "berlin"], ["Magdeburg", 52.1306, 11.6274, null], ["Braunschweig", 52.2689, 10.5268, null], ["Hannover", 52.3759, 9.7320, null]] }
+  ]
+}
