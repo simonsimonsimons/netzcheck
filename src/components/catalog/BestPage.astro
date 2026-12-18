@@ -1,0 +1,80 @@
+---
+// One best-of list: /de-de/bestenliste/handytarife-ohne-laufzeit/
+import Base from "../../layouts/Base.astro";
+import PlanCard from "../PlanCard.astro";
+import { catPath, catalogLocales, cheapestPerNetwork, listPlans, listsFor, perGb, type BestList } from "../../lib/catalog";
+import { CATALOG_TEXT } from "../../lib/catalog-text";
+import { parseLocale, path, sameCountry, t, type Locale } from "../../lib/i18n";
+import { carrier, formatDate, formatPrice, planLabel } from "../../data/markets";
+
+interface Props { locale: Locale; list: BestList }
+const { locale, list } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const c = CATALOG_TEXT[lang];
+const d = t(locale);
+const country = market.name[lang];
+const plans = listPlans(market, list);
+const n = market.plans.filter(list.filter).length;
+const first = plans[0];
+const fmt = (v: number) => formatPrice(v, market.currency, lang);
+const firstPrice = list.id === "gbPrice" ? `${fmt(perGb(first)!)} / GB` : fmt(first.price);
+const h = c.best[list.id].h;
+// Month and year of the price check in the title, as people search "… Dezember 2026".
+const checked = market.plansChecked ? new Date(market.plansChecked) : undefined;
+const month = checked ? `${c.months[checked.getUTCMonth()]} ${checked.getUTCFullYear()}` : "";
+const perNet = cheapestPerNetwork(market, market.plans.filter(list.filter));
+const others = listsFor(market).filter((l) => l.id !== list.id);
+const faq = c.bestFaq(h, planLabel(first), carrier(market, first.carrier).name);
+const alternates = sameCountry(locale).filter((l) => catalogLocales().includes(l));
+const site = Astro.site!;
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "ItemList", name: h,
+    itemListElement: plans.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: new URL(catPath.plan(locale, p), site).href, name: planLabel(p) })) },
+  { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+];
+---
+<Base locale={locale} title={c.bestTitle(h, country, month)} description={c.bestDesc(h, n, planLabel(first), firstPrice)} altPath={(l) => catPath.best(l, list)} alternates={alternates} jsonLd={jsonLd}>
+  <section class="band field">
+    <div class="wrap">
+      <p class="small crumbs"><a href={catPath.bests(locale)}>{c.crumbsBest}</a></p>
+      <h1>{h} {month}</h1>
+      <p class="lede">{c.best[list.id].intro}</p>
+      <p class="lede"><b>{c.bestSummary(planLabel(first), firstPrice, n)}</b></p>
+      <a class="btn" href={path.home(locale)}>{d.checkCta}</a>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <ol class="offers">
+        {plans.map((p, i) => <PlanCard plan={p} market={market} locale={locale} pick={i === 0} subId={`${locale}-best-${list.id}-${i + 1}`} />)}
+      </ol>
+      <ol class="links">{plans.map((p) => <li><a href={catPath.plan(locale, p)}>{planLabel(p)}</a>{list.id === "gbPrice" && <span class="small mute"> {fmt(perGb(p)!)} / GB</span>}</li>)}</ol>
+      <p class="mute small" style="margin-top:16px">{d.adNote}{market.plansChecked && ` ${d.pricesChecked(formatDate(market.plansChecked, lang))}`}</p>
+    </div>
+  </section>
+  {perNet.length > 1 && (
+    <section class="band">
+      <div class="wrap">
+        <h2>{c.perNet}</h2>
+        <p class="lede">{c.perNetLede}</p>
+        <ol class="offers" style="margin-top:16px">
+          {perNet.map((p) => <PlanCard plan={p} market={market} locale={locale} subId={`${locale}-best-${list.id}-netz-${p.carrier}`} />)}
+        </ol>
+      </div>
+    </section>
+  )}
+  <section class="band">
+    <div class="wrap">
+      <h2>{d.faq}</h2>
+      {faq.map(([q, a]) => <details class="faq"><summary>{q}</summary><p>{a}</p></details>)}
+      <h2 style="margin-top:40px">{c.otherLists}</h2>
+      <ul class="links">{others.map((l) => <li><a href={catPath.best(locale, l)}>{c.best[l.id].h}</a></li>)}</ul>
+    </div>
+  </section>
+</Base>
+<style>
+  .crumbs { margin: 0 0 12px; }
+  .links { padding-left: 1.4em; margin: 16px 0 0; columns: 3 220px; }
+  ul.links { list-style: none; padding: 0; }
+  .links li { padding: 4px 0; break-inside: avoid; }
+</style>

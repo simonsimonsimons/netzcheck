@@ -1,0 +1,43 @@
+---
+// Overview of the best-of lists: /de-de/bestenliste/
+import Base from "../../layouts/Base.astro";
+import { catPath, catalogLocales, listPlans, listsFor } from "../../lib/catalog";
+import { CATALOG_TEXT } from "../../lib/catalog-text";
+import { parseLocale, path, sameCountry, t, type Locale } from "../../lib/i18n";
+import { formatPrice, planLabel } from "../../data/markets";
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const c = CATALOG_TEXT[lang];
+const d = t(locale);
+const country = market.name[lang];
+const lists = listsFor(market).map((l) => ({ l, plans: listPlans(market, l), n: market.plans.filter(l.filter).length }));
+const alternates = sameCountry(locale).filter((l) => catalogLocales().includes(l));
+---
+<Base locale={locale} title={c.bestIndexTitle(country)} description={c.bestIndexDesc(country)} altPath={catPath.bests} alternates={alternates}>
+  <section class="band field">
+    <div class="wrap">
+      <h1>{c.bestIndexH1(country)}</h1>
+      <p class="lede">{c.bestIndexDesc(country)}</p>
+      <a class="btn" href={path.home(locale)}>{d.checkCta}</a>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <ul class="cards">
+        {lists.map(({ l, plans, n }) => (
+          <li>
+            <a href={catPath.best(locale, l)}><b>{c.best[l.id].h}</b></a>
+            <span class="small mute">{c.bestCount(n)} · {c.rank(1)}: {planLabel(plans[0])}, {formatPrice(plans[0].price, market.currency, lang)}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="small"><a href={catPath.brands(locale)}>{c.crumbsBrands}</a></p>
+    </div>
+  </section>
+</Base>
+<style>
+  .cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .cards li { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 10px; }
+</style>

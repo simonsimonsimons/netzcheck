@@ -1,0 +1,104 @@
+---
+// One plan: /de-de/anbieter/fraenk/25-gb/. Ranks for the plan name and sends visitors
+// to the coverage check for its network before they sign up.
+import Base from "../../layouts/Base.astro";
+import PlanCard from "../PlanCard.astro";
+import { alternatives, catPath, catalogLocales, perGb, type Brand } from "../../lib/catalog";
+import { CATALOG_TEXT } from "../../lib/catalog-text";
+import { parseLocale, path, sameCountry, t, type Locale } from "../../lib/i18n";
+import { carrier, formatDate, formatPrice, offerUrl, planLabel, priceParts, type Plan } from "../../data/markets";
+
+interface Props { locale: Locale; brand: Brand; plan: Plan }
+const { locale, brand, plan } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const c = CATALOG_TEXT[lang];
+const d = t(locale);
+const net = carrier(market, plan.carrier);
+const label = planLabel(plan);
+const fmt = (v: number) => formatPrice(v, market.currency, lang);
+const pr = priceParts(plan, market.currency, lang);
+const gb = plan.gb ? `${plan.gb} GB` : d.unlimited;
+const term = plan.termMonths > 1 ? `${plan.termMonths} ${d.months}` : d.monthlyCancel;
+const g = perGb(plan);
+const rows: [string, string][] = [
+  [c.fNet, net.name],
+  [c.fData, gb],
+  [c.fPrice, `${pr.amount} ${pr.fourWeekly ? d.per4Weeks : d.perMonth}${pr.fourWeekly ? ` (${c.perMonthEq(fmt(plan.price))})` : ""}`],
+  ...(pr.after ? [[c.fAfter, `${pr.after} ${d.perMonth}`] as [string, string]] : []),
+  [c.fTerm, term],
+  [c.fBilling, plan.billing === "4weeks" ? c.bill4w : c.billMonth],
+  [c.f5g, plan.fiveG ? c.yes : c.no],
+  ...(g ? [[c.fPerGb, fmt(g)] as [string, string]] : []),
+  ...(lang === "de" && plan.note ? [[c.fNote, plan.note] as [string, string]] : []),
+  ...(plan.checked ? [[c.fChecked, formatDate(plan.checked, lang)] as [string, string]] : []),
+];
+const alts = alternatives(market, plan);
+const more = brand.plans.filter((p) => p !== plan);
+const faq = c.planFaq(label, net.name, gb, term, plan.fiveG);
+const title = c.planTitle(label, gb, pr.amount);
+const desc = c.planDesc(label, net.name, gb, fmt(plan.price));
+const alternates = sameCountry(locale).filter((l) => catalogLocales().includes(l));
+const site = Astro.site!;
+const url = new URL(catPath.plan(locale, plan), site).href;
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "Product", name: label, brand: { "@type": "Brand", name: plan.brand }, category: "Mobilfunktarif",
+    description: desc, url,
+    offers: { "@type": "Offer", price: (plan.listPrice ?? plan.price).toFixed(2), priceCurrency: market.currency, url, availability: "https://schema.org/InStock" } },
+  { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: c.crumbsBrands, item: new URL(catPath.brands(locale), site).href },
+    { "@type": "ListItem", position: 2, name: brand.name, item: new URL(catPath.brand(locale, brand.name), site).href },
+    { "@type": "ListItem", position: 3, name: label, item: url },
+  ] },
+];
+---
+<Base locale={locale} title={title} description={desc} altPath={(l) => catPath.plan(l, plan)} alternates={alternates} jsonLd={jsonLd}>
+  <section class="band field">
+    <div class="wrap split">
+      <div>
+        <p class="small crumbs"><a href={catPath.brands(locale)}>{c.crumbsBrands}</a> › <a href={catPath.brand(locale, brand.name)}>{brand.name}</a></p>
+        <h1>{c.planH1(label)}</h1>
+        <p class="lede">{desc}</p>
+        <a class="btn" href={offerUrl(plan, `${locale}-tarif-${brand.slug}`)} rel="sponsored nofollow noopener" target="_blank">{d.toOffer}</a>
+      </div>
+      <div class="panel">
+        <h2 class="facts-h">{c.facts}</h2>
+        <dl class="facts">{rows.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl>
+      </div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <h2>{c.netCheckTitle(net.name)}</h2>
+      <p class="lede">{c.netCheckText(label, net.name)}</p>
+      <a class="btn" href={path.home(locale)}>{d.checkCta}</a>
+      {alts.length > 0 && <>
+        <h2 style="margin-top:40px">{c.alternatives}</h2>
+        <p class="mute">{c.alternativesLede}</p>
+        <ol class="offers" style="margin-top:16px">
+          {alts.map((p, i) => <PlanCard plan={p} market={market} locale={locale} subId={`${locale}-tarif-${brand.slug}-alt-${i + 1}`} />)}
+        </ol>
+        <ul class="links">{alts.map((p) => <li><a href={catPath.plan(locale, p)}>{planLabel(p)}</a></li>)}</ul>
+      </>}
+      <p class="mute small" style="margin-top:16px">{d.adNote}{market.plansChecked && ` ${d.pricesChecked(formatDate(market.plansChecked, lang))}`}</p>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <h2>{d.faq}</h2>
+      {faq.map(([q, a]) => <details class="faq"><summary>{q}</summary><p>{a}</p></details>)}
+      {more.length > 0 && <><h2 style="margin-top:40px">{c.moreOfBrand(brand.name)}</h2>
+        <ul class="links">{more.map((p) => <li><a href={catPath.plan(locale, p)}>{planLabel(p)}</a> <span class="small mute">{p.gb ? `${p.gb} GB` : d.unlimited}, {fmt(p.price)}</span></li>)}</ul></>}
+    </div>
+  </section>
+</Base>
+<style>
+  .crumbs { margin: 0 0 12px; }
+  .facts-h { font-size: 20px; margin-bottom: 8px; }
+  .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 16px; margin: 0; }
+  .facts dt, .facts dd { padding: 9px 0; border-bottom: 1px solid var(--rule); margin: 0; }
+  .facts dt { color: var(--mute); }
+  .facts dd { font-weight: 600; }
+  .links { list-style: none; padding: 0; margin: 16px 0 0; columns: 3 220px; }
+  .links li { padding: 4px 0; break-inside: avoid; }
+</style>

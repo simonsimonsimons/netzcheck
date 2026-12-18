@@ -8,19 +8,24 @@ import { boardHtml } from "../../../lib/outage-live";
 import { outageRows } from "../../../lib/outage-board";
 import AtlasIndex from "../../../components/AtlasIndex.astro";
 import { atlasFor } from "../../../lib/atlas";
+import PlaceIndex from "../../../components/PlaceIndex.astro";
+import { placesFor } from "../../../lib/places";
 
 export function getStaticPaths() {
   return LOCALES.flatMap((locale) => {
     const { lang, country } = parseLocale(locale);
     const atlas = atlasFor(country);
+    const places = locale === "de-de" ? placesFor(country) : undefined;
     return [
       { params: { locale, section: SEG.outage[lang] }, props: { atlas: undefined } },
+      ...(places ? [{ params: { locale, section: SEG.coverage[lang] }, props: { atlas: undefined, places } }] : []),
       ...(atlas ? [{ params: { locale, section: SEG.atlas[lang] }, props: { atlas } }] : []),
     ];
   });
 }
 
 const { atlas } = Astro.props;
+const places = (Astro.props as { places?: NonNullable<ReturnType<typeof placesFor>> }).places;
 
 const locale = Astro.params.locale as Locale;
 const { lang, market } = parseLocale(locale);
@@ -30,7 +35,7 @@ const nt = notifyText(lang);
 // Built with no reports; functions/[locale]/[section]/index.ts puts the live numbers in on every request.
 const board = boardHtml(outageRows(locale, () => EMPTY_STATUS), { reports24: d.reports24, active: d.statusActive, ok: d.statusOk });
 ---
-{atlas ? <AtlasIndex locale={locale} atlas={atlas} /> : <Base locale={locale} title={d.outagesTitle(country)} description={d.outagesDesc(country)} altPath={path.outages}>
+{places ? <PlaceIndex locale={locale} data={places} /> : atlas ? <AtlasIndex locale={locale} atlas={atlas} /> : <Base locale={locale} title={d.outagesTitle(country)} description={d.outagesDesc(country)} altPath={path.outages}>
   <section class="band field">
     <div class="wrap">
       <h1>{d.outagesH1(country)}</h1>

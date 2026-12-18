@@ -12,12 +12,17 @@ import { formatDate } from "../../../../data/markets";
 import AtlasDistrict from "../../../../components/AtlasDistrict.astro";
 import { atlasFor } from "../../../../lib/atlas";
 import { ROUTE_TEXT, routePath, routeTitle, routesThrough } from "../../../../lib/routes";
+import PlacePage from "../../../../components/PlacePage.astro";
+import { placesFor } from "../../../../lib/places";
 
 export function getStaticPaths() {
   return LOCALES.flatMap((locale) => {
     const { lang, market } = parseLocale(locale);
     const atlas = atlasFor(market.code);
+    // Place pages (Gemeinden) only in German for Germany: that is where people search them.
+    const places = locale === "de-de" ? placesFor(market.code) : undefined;
     return [
+      ...(places?.places ?? []).map((place) => ({ params: { locale, section: SEG.coverage[lang], a: place.slug }, props: { kind: "place" as const, id: place.slug, places, place } })),
       ...(atlas?.districts ?? []).map((district) => ({ params: { locale, section: SEG.atlas[lang], a: district.slug }, props: { kind: "atlas" as const, id: district.slug, atlas, district } })),
       ...market.cities.map((city) => ({ params: { locale, section: SEG.coverage[lang], a: city.slug }, props: { kind: "coverage" as const, id: city.slug } })),
       ...market.carriers.map((c) => ({ params: { locale, section: SEG.plans[lang], a: c.id }, props: { kind: "plans" as const, id: c.id } })),
@@ -26,6 +31,7 @@ export function getStaticPaths() {
 }
 
 const { kind, id } = Astro.props;
+const placeProps = kind === "place" ? (Astro.props as unknown as { places: NonNullable<ReturnType<typeof placesFor>>; place: NonNullable<ReturnType<typeof placesFor>>["places"][number] }) : undefined;
 // Atlas district pages share this route; they render their own component below.
 const atlasProps = kind === "atlas" ? (Astro.props as { atlas: NonNullable<ReturnType<typeof atlasFor>>; district: NonNullable<ReturnType<typeof atlasFor>>["districts"][number] }) : undefined;
 const locale = Astro.params.locale as Locale;
@@ -67,7 +73,7 @@ const jsonLd = kind === "plans"
     }]
   : [];
 ---
-{atlasProps ? <AtlasDistrict locale={locale} atlas={atlasProps.atlas} district={atlasProps.district} /> : <Base locale={locale} title={title} description={desc} altPath={altPath} jsonLd={jsonLd}>
+{placeProps ? <PlacePage locale={locale} data={placeProps.places} place={placeProps.place} /> : atlasProps ? <AtlasDistrict locale={locale} atlas={atlasProps.atlas} district={atlasProps.district} /> : <Base locale={locale} title={title} description={desc} altPath={altPath} jsonLd={jsonLd}>
   <section class="band field">
     <div class="wrap split">
       <div>

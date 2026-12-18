@@ -1,0 +1,41 @@
+---
+// All places with a coverage page, by state: /de-de/netzabdeckung/
+import Base from "../layouts/Base.astro";
+import { PLACE_TEXT as x } from "../lib/place-text";
+import { type Places } from "../lib/places";
+import { path, t, type Locale } from "../lib/i18n";
+import { MARKETS } from "../data/markets";
+
+interface Props { locale: Locale; data: Places }
+const { locale, data } = Astro.props;
+const d = t(locale);
+const lands = [...new Set(data.places.map((p) => p.land))].filter(Boolean).sort((a, b) => a.localeCompare(b, "de"));
+const total = data.places.length + MARKETS.DE.cities.length;
+---
+<Base locale={locale} title={x.indexTitle} description={x.indexDesc(total)} altPath={(l) => `/${l}/netzabdeckung/`} alternates={[locale]}>
+  <section class="band field">
+    <div class="wrap">
+      <h1>{x.indexH1}</h1>
+      <p class="lede">{x.indexLede(total, data.minPopulation)}</p>
+      <a class="btn" href={path.home(locale)}>{d.checkCta}</a>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <h2>{x.bigCities}</h2>
+      <ul class="links">{MARKETS.DE.cities.map((c) => <li><a href={path.coverage(locale, c.slug)}>{c.name}</a></li>)}</ul>
+      {lands.map((land) => (
+        <details class="land">
+          <summary><h2>{land}</h2></summary>
+          <ul class="links">{data.places.filter((p) => p.land === land).map((p) => <li><a href={path.coverage(locale, p.slug)}>{p.name}</a></li>)}</ul>
+        </details>
+      ))}
+    </div>
+  </section>
+</Base>
+<style>
+  .links { list-style: none; padding: 0; margin: 16px 0 24px; columns: 4 200px; }
+  .links li { padding: 3px 0; break-inside: avoid; }
+  .land summary { cursor: pointer; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .land summary h2 { display: inline; font-size: 22px; }
+</style>

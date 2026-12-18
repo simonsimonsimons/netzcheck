@@ -11,6 +11,7 @@ import { networksMeta } from "../lib/coverage-networks";
 import { coverageMeta } from "../lib/coverage-real";
 import { parseLocale, path, sameCountry, t, type Locale } from "../lib/i18n";
 import { formatDate, type Plan } from "../data/markets";
+import { placesFor } from "../lib/places";
 
 interface Props { locale: Locale; atlas: Atlas; district: AtlasDistrict }
 const { locale, atlas, district: dist } = Astro.props;
@@ -36,6 +37,7 @@ const dualPlans = market.carriers
   .filter((p): p is Plan => Boolean(p))
   .sort((x, y) => x.price - y.price);
 
+const towns = locale === "de-de" ? (placesFor(market.code)?.places ?? []).filter((p) => p.kreis?.ags === dist.ags).sort((x, y) => x.name.localeCompare(y.name, "de")) : [];
 const neighbours = atlas.districts.filter((x) => x.land === dist.land && x.slug !== dist.slug).sort((x, y) => x.name.localeCompare(y.name, "de"));
 const faq = a.faq(dist.name, a.pct(dist.white), a.pct(dist.index), dist.rank, of);
 const site = Astro.site!;
@@ -96,6 +98,14 @@ const jsonLd = [
     <div class="wrap">
       <h2>{d.faq}</h2>
       {faq.map(([q, ans]) => <details class="faq"><summary>{q}</summary><p>{ans}</p></details>)}
+      {towns.length > 0 && (
+        <>
+          <h2 style="margin-top:40px">Netzabdeckung nach Ort in {dist.name}</h2>
+          <ul class="links">
+            {towns.map((p) => <li><a href={path.coverage(locale, p.slug)}>{p.name}</a></li>)}
+          </ul>
+        </>
+      )}
       {neighbours.length > 0 && (
         <>
           <h2 style="margin-top:40px">{a.sameLand(dist.land)}</h2>

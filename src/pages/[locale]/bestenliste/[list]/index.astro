@@ -1,0 +1,11 @@
+---
+import BestPage from "../../../../components/catalog/BestPage.astro";
+import { catalogLocales, listsFor } from "../../../../lib/catalog";
+import { parseLocale, type Locale } from "../../../../lib/i18n";
+
+export function getStaticPaths() {
+  return catalogLocales().filter((l) => l.startsWith("de")).flatMap((locale) =>
+    listsFor(parseLocale(locale).market).map((list) => ({ params: { locale, list: list.slug.de }, props: { list } })));
+}
+---
+<BestPage locale={Astro.params.locale as Locale} list={Astro.props.list} />

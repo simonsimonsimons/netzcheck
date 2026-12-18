@@ -5,6 +5,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { TECH, TILE, locate, techAt, toLaea, toUtm32 } from "../../src/lib/grid.mjs";
 import { cityCounts, cityStats, convert, detectSchema, estimateOperators, TileSet } from "./build-de.mjs";
 import { buildAtlas, cellReader, eachCell, parseDistricts } from "./atlas-de.mjs";
+import { buildPlaces } from "./orte-de.mjs";
 
 // EPSG reference point (IOGP guidance note 7-2): 50°N 5°E.
 const ref = toLaea(50, 5);
@@ -162,6 +163,29 @@ console.log("ok  city stats", JSON.stringify(stats.telekom));
   const viaOps = buildAtlas(ops, ds, { read: cellReader("operators", 4), stand: "2026-06", year: 2026 }).json.districts.find((d) => d.slug === "muenchen");
   assert.deepEqual({ ...viaOps, rank: 0 }, { ...city, rank: 0 }, "operator tiles count the same");
   console.log("ok  funkloch-atlas", JSON.stringify({ index: city.index, white: city.white }));
+
+  // Ortsseiten: two towns of the same name get unique slugs, villages without population are dropped,
+  // water parts (GF 2) are ignored, and the figures match the atlas for the same area.
+  const gem = (ags, gen, bez, ewz, coords, gf = 4) => ({ type: "Feature", properties: { AGS: ags, GEN: gen, BEZ: bez, EWZ: ewz, GF: gf }, geometry: { type: "Polygon", coordinates: [coords] } });
+  const places = await buildPlaces([
+    gem("09162000", "München", "Stadt", 1500000, neFirst),
+    gem("09184001", "München", "Stadt", 6000, sq(x0 + 1000, y0, 1000)),
+    gem("09184002", "Kleindorf", "Gemeinde", 300, sq(x0 + 1000, y0, 500)),
+    gem("09184001", "München", "Stadt", 6000, sq(0, 0, 1), 2),
+  ], { counts, perOperator: ops, read: cellReader("counts"), operators: ["telekom", "vodafone", "o2", "1und1"], districts: ds, crs: "EPSG:3035", stand: "2026-06", year: 2026 });
+  assert.deepEqual(places.places.map((p) => p.slug).sort(), ["muenchen-landkreis-muenchen", "muenchen-muenchen"], "unique slugs, small village dropped");
+  const pm = places.places.find((p) => p.ags === "09162000");
+  assert.equal(pm.counts.index, city.index, "same figures as the atlas");
+  assert.equal(pm.kreis.slug, "muenchen");
+  assert.equal(pm.land, "Bayern");
+  assert.equal(pm.nets.telekom.g4, 50, "operator estimate: left half with 4G");
+  assert.equal(pm.nets.o2.g5, 5);
+  assert.equal(places.minPopulation, 5000);
+  // Without population every town counts.
+  const noPop = await buildPlaces([gem("09184002", "Kleinstadt", "Stadt", undefined, sq(x0 + 1000, y0, 1000))], { counts, perOperator: ops, read: cellReader("counts"), operators: ["telekom"], districts: ds, crs: "EPSG:3035", stand: "2026-06", year: 2026 });
+  assert.equal(noPop.places.length, 1);
+  assert.equal(noPop.minPopulation, undefined);
+  console.log("ok  ortsseiten", JSON.stringify(pm.nets.telekom));
 }
 
 console.log("all coverage checks passed");
