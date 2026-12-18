@@ -2,7 +2,7 @@
 
 Web App, die für bis zu drei Standorte (Zuhause, Arbeit, Büro) die Netzabdeckung pro Mobilfunknetz bewertet und den passenden Handyvertrag empfiehlt, inklusive Discount-Marken wie fraenk, congstar oder Blau. Start in Deutschland, Österreich und der Schweiz, Deutsch und Englisch, auf weitere Länder und Sprachen ausgelegt.
 
-> **Status:** Tarife für Deutschland sind echt (Stand und Quelle je Tarif in `src/data/tariffs/de.ts`). Abdeckung, Störungen und Tarife für Österreich und die Schweiz sind **Beispieldaten**. Die Adresssuche ist echt (Photon/OpenStreetMap).
+> **Status:** Tarife für Deutschland sind echt (Stand und Quelle je Tarif in `src/data/tariffs/de.ts`). Abdeckung und Tarife für Österreich und die Schweiz sind **Beispieldaten**. Störungen kommen live aus den Meldungen der Nutzer (siehe „Störungen“). Die Adresssuche ist echt (Photon/OpenStreetMap).
 
 ## Starten
 
@@ -36,7 +36,8 @@ Einstellungen im Pages-Projekt:
 | --- | --- |
 | `src/data/markets.ts` | Länder, Netze, Städte, Tarife (Marke + Trägernetz) |
 | `src/data/tariffs/de.ts` | Echte Tarife Deutschland mit Quelle und Prüfdatum je Tarif |
-| `src/data/outages.ts` | Störungsstatus je Netz und Stadt (Beispiel) |
+| `src/data/outages.ts` | Schwellen für Störungen je Stadt und landesweit |
+| `functions/[locale]/[section]/` | Setzt Live-Meldungen in die statischen Störungsseiten (Übersicht und Netz/Stadt) |
 | `src/lib/coverage.ts` | Abdeckungsbewertung (Beispiel, Fallback) und Gesamtwert |
 | `src/lib/coverage-real.ts`, `src/lib/grid.mjs` | Echte Abdeckung: Adresse → 100-m-Rasterzelle → Kachel |
 | `scripts/coverage/` | Aufbereitung der Bundesnetzagentur-Daten zu Kacheln |
@@ -169,3 +170,13 @@ Familientarife (Zusatz-, Plus- und Partnerkarten): `src/data/tariffs/family-de.t
 3. **Echte Störungen:** Nutzermeldungen und Live-Zahlen auf den Störungsseiten laufen (siehe oben). Offen: Störungsübersicht und Startseiten-Links zeigen noch Beispielstatus, Statusseiten der Netze als zweite Quelle.
 4. **Search Console:** Domain in der Google Search Console bestätigen und `sitemap-index.xml` einreichen.
 5. **Datenschutz:** Schriften und Geocoder für den Live-Betrieb selbst hosten bzw. vertraglich absichern (DSGVO), Impressum und Datenschutzerklärung ergänzen.
+
+## Störungen
+
+Es gibt für Deutschland, Österreich und die Schweiz keine freie, kommerziell nutzbare Live-Quelle für Mobilfunkstörungen (Stand Dezember 2026): Die Netzbetreiber bieten nur Adressabfragen ohne API, Downdetector ist kostenpflichtig, die Daten von Cloudflare Radar (CC BY-NC 4.0) und IODA (nur Forschung und Lehre) sind nicht für kommerzielle Seiten freigegeben, und die Bundesnetzagentur veröffentlicht keine Störungen. Scraping der Betreiberseiten ist ausgeschlossen.
+
+Deshalb kommen Störungen aus den Meldungen der Besucher („Hier hab ich auch kein Netz“, Tabelle `reports` in D1 `NOTIFY_DB`):
+
+- **Stadt:** ab `OUTAGE_THRESHOLD` (10) Meldungen in der letzten Stunde gilt ein Netz in einer Stadt als gestört.
+- **Landesweit:** ab `NATIONWIDE_THRESHOLD` (25) Meldungen in der letzten Stunde über alle Städte, oder wenn mindestens `NATIONWIDE_CITIES` (3) Städte je `NATIONWIDE_CITY_MIN` (3) Meldungen haben. Dann zeigen Übersicht und alle Stadtseiten des Netzes einen Hinweis.
+- Die Seiten werden statisch ohne Meldungen gebaut. Die Pages Functions unter `functions/[locale]/[section]/` lesen bei jedem Aufruf eine Abfrage pro Land aus D1 und setzen Zahlen, Diagramm und Status per `HTMLRewriter` ein (Cache 60 s), damit auch Suchmaschinen die aktuellen Werte sehen.

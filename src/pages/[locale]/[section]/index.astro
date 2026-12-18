@@ -2,7 +2,10 @@
 // Outage overview per country: /de-de/stoerung/, /en-de/outage/
 import Base from "../../../layouts/Base.astro";
 import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../lib/i18n";
-import { outageStatus } from "../../../data/outages";
+import { EMPTY_STATUS, OUTAGE_THRESHOLD } from "../../../data/outages";
+import { notifyText } from "../../../lib/notify-text";
+import { boardHtml } from "../../../lib/outage-live";
+import { outageRows } from "../../../lib/outage-board";
 import AtlasIndex from "../../../components/AtlasIndex.astro";
 import { atlasFor } from "../../../lib/atlas";
 
@@ -23,43 +26,39 @@ const locale = Astro.params.locale as Locale;
 const { lang, market } = parseLocale(locale);
 const d = t(locale);
 const country = market.name[lang];
-const rows = market.cities
-  .flatMap((city) => market.carriers.map((c) => ({ city, c, st: outageStatus(market.code, c.id, city.slug) })))
-  .sort((a, b) => Number(b.st.active) - Number(a.st.active) || b.st.reports24h - a.st.reports24h);
-const maxReports = Math.max(...rows.map((r) => r.st.reports24h), 1);
+const nt = notifyText(lang);
+// Built with no reports; functions/[locale]/[section]/index.ts puts the live numbers in on every request.
+const board = boardHtml(outageRows(locale, () => EMPTY_STATUS), { reports24: d.reports24, active: d.statusActive, ok: d.statusOk });
 ---
 {atlas ? <AtlasIndex locale={locale} atlas={atlas} /> : <Base locale={locale} title={d.outagesTitle(country)} description={d.outagesDesc(country)} altPath={path.outages}>
   <section class="band field">
     <div class="wrap">
       <h1>{d.outagesH1(country)}</h1>
       <p class="lede">{d.outagesDesc(country)}</p>
-      <p class="sample">{d.sampleNote}</p>
+      <p class="small source">{nt.sourceNote(OUTAGE_THRESHOLD)}</p>
+      <div data-live="wide"></div>
     </div>
   </section>
   <section class="band">
-    <ol class="wrap board">
-      {rows.map(({ city, c, st }) => (
-        <li>
-          <a href={path.outage(locale, c.id, city.slug)}>
-            <span class="carrier"><span class="swatch" style={`background:${c.color}`}></span>{c.name} {city.name}</span>
-            <span class="load" aria-hidden="true"><span class:list={{ down: st.active }} style={`width:${(st.reports24h / maxReports) * 100}%`}></span></span>
-            <span class="small mute">{st.reports24h} {d.reports24}</span>
-            <span class:list={["status", { down: st.active }]}>{st.active ? d.statusActive : d.statusOk}</span>
-          </a>
-        </li>
-      ))}
-    </ol>
+    <div class="wrap">
+      <p class="mute waiting" data-live="empty">{nt.waiting}</p>
+      <ol class="board" data-live="board" set:html={board}></ol>
+    </div>
   </section>
 </Base>}
 <style>
+  .source { max-width: 62ch; opacity: 0.85; }
+  .waiting:empty { display: none; }
+  [data-live=wide] :global(.wide) { margin: 16px 0 0; padding: 10px 14px; background: #b3261e; color: #fff; font-weight: 700; border-radius: 4px; }
+  /* Rows are rendered from lib/outage-live.ts (also live on the server), so these rules are global. */
   .board { list-style: none; padding: 0; border-top: 2px solid var(--ink); }
-  .board a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 210px; grid-template-areas: "name load status" "name meta status"; gap: 4px 20px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); text-decoration: none; }
-  .board a:hover .carrier { text-decoration: underline; }
-  .carrier { grid-area: name; }
-  .load { grid-area: load; height: 8px; background: var(--rule); border-radius: 4px; overflow: hidden; }
-  .load span { display: block; height: 100%; background: var(--mute); }
-  .load span.down { background: var(--weak); }
-  .board .small { grid-area: meta; }
-  .status { grid-area: status; border: 1px solid var(--rule); justify-self: end; }
-  @media (max-width: 640px) { .board a { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name status" "load load" "meta meta"; } }
+  .board :global(a) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 210px; grid-template-areas: "name load status" "name meta status"; gap: 4px 20px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); text-decoration: none; }
+  .board :global(a:hover .carrier) { text-decoration: underline; }
+  .board :global(.carrier) { grid-area: name; }
+  .board :global(.load) { grid-area: load; height: 8px; background: var(--rule); border-radius: 4px; overflow: hidden; }
+  .board :global(.load span) { display: block; height: 100%; background: var(--mute); }
+  .board :global(.load span.down) { background: var(--weak); }
+  .board :global(.small) { grid-area: meta; }
+  .board :global(.status) { grid-area: status; border: 1px solid var(--rule); justify-self: end; }
+  @media (max-width: 640px) { .board :global(a) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name status" "load load" "meta meta"; } }
 </style>

@@ -1,8 +1,17 @@
-// SAMPLE outage data. In production this reads user reports and carrier status
-// feeds from a store, and pages are rebuilt (or revalidated) every few minutes.
+// Outage rules. There is no free, licensable live outage feed for German, Austrian or Swiss mobile
+// networks (carriers publish none, Downdetector and Cloudflare Radar data are paid or non-commercial),
+// so outages are derived from the "Hier hab ich auch kein Netz" reports of our own visitors (D1 table
+// `reports`, see src/server/notify.ts). Statically built pages start from an empty status; the Pages
+// Functions in functions/[locale]/[section]/ put the live numbers in on every request.
 
-/** Reports per hour above this count mean an outage; below is normal background noise. */
+/** Reports in the last hour from one city at or above this count mean an outage in that city. */
 export const OUTAGE_THRESHOLD = 10;
+
+/** A network counts as down across the country when, in the last hour, reports reach this total… */
+export const NATIONWIDE_THRESHOLD = 25;
+/** …or this many cities each have at least NATIONWIDE_CITY_MIN reports. */
+export const NATIONWIDE_CITIES = 3;
+export const NATIONWIDE_CITY_MIN = 3;
 
 export interface OutageStatus {
   active: boolean;
@@ -11,21 +20,12 @@ export interface OutageStatus {
   hourly: number[];
 }
 
-function seed(s: string) {
-  let h = 2166136261;
-  for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return h >>> 0;
-}
+/** What a page shows before (or without) live numbers: no reports. */
+export const EMPTY_STATUS: OutageStatus = { active: false, reports24h: 0, hourly: Array(24).fill(0) };
 
-export function outageStatus(country: string, carrierId: string, citySlug: string): OutageStatus {
-  let x = seed(`${country}|${carrierId}|${citySlug}`);
-  const rnd = () => ((x = Math.imul(x ^ (x >>> 15), 2246822519) >>> 0), (x % 1000) / 1000);
-  const active = rnd() < 0.25;
-  // Quiet background of 0-3 reports per hour; an active outage spikes over the last hours.
-  const start = 17 + Math.floor(rnd() * 4);
-  const hourly = Array.from({ length: 24 }, (_, i) => {
-    const base = Math.round(rnd() * 3);
-    return active && i >= start ? base + Math.round(15 + rnd() * 50) : base;
-  });
-  return { active, reports24h: hourly.reduce((a, b) => a + b, 0), hourly };
+/** Whether the last hour's reports per city add up to a country-wide outage of one network. */
+export function isNationwide(lastHourByCity: number[]) {
+  const total = lastHourByCity.reduce((a, b) => a + b, 0);
+  const cities = lastHourByCity.filter((n) => n >= NATIONWIDE_CITY_MIN).length;
+  return total >= NATIONWIDE_THRESHOLD || cities >= NATIONWIDE_CITIES;
 }
