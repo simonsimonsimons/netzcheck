@@ -1,0 +1,177 @@
+{
+ "stand": "2026-06",
+ "source": {
+  "de": "Bundesnetzagentur, Gigabit-Grundbuch, Mobilfunk-Monitoring",
+  "en": "Bundesnetzagentur (Federal Network Agency), Gigabit-Grundbuch, mobile coverage monitoring"
+ },
+ "sourceUrl": "https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/start.html",
+ "license": "Datenlizenz Deutschland – Namensnennung – Version 2.0",
+ "licenseUrl": "https://www.govdata.de/dl-de/by-2-0",
+ "kind": "counts",
+ "slots": [
+  "g2",
+  "g4",
+  "g5",
+  "g5sa"
+ ],
+ "networks": 4,
+ "crs": "EPSG:25832",
+ "tile": 10000,
+ "cell": 100,
+ "tiles": 3870,
+ "cityRadius": 3000,
+ "cities": {
+  "berlin": {
+   "g2": {
+    "some": 100,
+    "all": 0
+   },
+   "g4": {
+    "some": 100,
+    "all": 70.9
+   },
+   "g5": {
+    "some": 100,
+    "all": 75
+   },
+   "g5sa": {
+    "some": 100,
+    "all": 0
+   },
+   "none": 0
+  },
+  "hamburg": {
+   "g2": {
+    "some": 100,
+    "all": 0
+   },
+   "g4": {
+    "some": 100,
+    "all": 55.9
+   },
+   "g5": {
+    "some": 100,
+    "all": 53
+   },
+   "g5sa": {
+    "some": 100,
+    "all": 0
+   },
+   "none": 0
+  },
+  "muenchen": {
+   "g2": {
+    "some": 100,
+    "all": 0
+   },
+   "g4": {
+    "some": 100,
+    "all": 91.2
+   },
+   "g5": {
+    "some": 100,
+    "all": 86.6
+   },
+   "g5sa": {
+    "some": 100,
+    "all": 0
+   },
+   "none": 0
+  },
+  "koeln": {
+   "g2": {
+    "some": 100,
+    "all": 0
+   },
+   "g4": {
+    "some": 100,
+    "all": 92
+   },
+   "g5": {
+    "some": 100,
+    "all": 96.9
+   },
+   "g5sa": {
+    "some": 100,
+    "all": 0
+   },
+   "none": 0
+  },
+  "frankfurt": {
+   "g2": {
+    "some": 100,
+    "all": 0
+   },
+   "g4": {
+    "some": 100,
+    "all": 77.1
+   },
+   "g5": {
+    "some": 100,
+    "all": 76.9
+   },
+   "g5sa": {
+    "some": 100,
+    "all": 0
+   },
+   "none": 0
+  },
+  "stuttgart": {
+   "g2": {
+    "some": 100,
+    "all": 0
+   },
+   "g4": {
+    "some": 100,
+    "all": 58.3
+   },
+   "g5": {
+    "some": 100,
+    "all": 44
+   },
+   "g5sa": {
+    "some": 100,
+    "all": 0
+   },
+   "none": 0
+  },
+  "duesseldorf": {
+   "g2": {
+    "some": 100,
+    "all": 0
+   },
+   "g4": {
+    "some": 100,
+    "all": 92.2
+   },
+   "g5": {
+    "some": 100,
+    "all": 95.4
+   },
+   "g5sa": {
+    "some": 100,
+    "all": 0
+   },
+   "none": 0
+  },
+  "leipzig": {
+   "g2": {
+    "some": 100,
+    "all": 0
+   },
+   "g4": {
+    "some": 100,
+    "all": 88.4
+   },
+   "g5": {
+    "some": 100,
+    "all": 86.6
+   },
+   "g5sa": {
+    "some": 100,
+    "all": 0
+   },
+   "none": 0
+  }
+ }
+}
