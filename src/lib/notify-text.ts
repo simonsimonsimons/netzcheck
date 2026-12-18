@@ -13,6 +13,10 @@ const de = {
   reportDup: "Deine Meldung aus der letzten Stunde zählt schon mit.",
   reportFail: "Das hat nicht geklappt. Bitte versuch es gleich noch mal.",
   liveNote: "Meldungen von Nutzern auf Netzcheck, live.",
+  sourceNote: (n: number) =>
+    `Grundlage sind Meldungen von Nutzern auf Netzcheck („Hier hab ich auch kein Netz“), live und ohne Verzögerung. Eine Störung zeigen wir ab ${n} Meldungen pro Stunde in einer Stadt. Die Netzbetreiber veröffentlichen selbst keine offenen Störungsdaten.`,
+  nationwide: (net: string) => `${net}: gehäufte Meldungen aus mehreren Städten in der letzten Stunde, möglicherweise eine landesweite Störung.`,
+  waiting: "Noch keine Meldungen. Hast du kein Netz? Ein Klick auf die Stadt und „Hier hab ich auch kein Netz“ hilft allen.",
 
   alertH: "Benachrichtige mich bei Störungen in meinem Netz",
   alertLede: (net: string) => `Wir melden uns, sobald viele Nutzer eine Störung bei ${net} melden. Kein Newsletter, jederzeit abbestellbar.`,
@@ -68,6 +72,10 @@ const en: Dict = {
   reportDup: "Your report from the last hour already counts.",
   reportFail: "That didn't work. Please try again in a moment.",
   liveNote: "Reports from Netzcheck users, live.",
+  sourceNote: (n: number) =>
+    `Based on reports from Netzcheck users ("No signal here either"), live and without delay. We show an outage from ${n} reports per hour in one city. The carriers themselves publish no open outage data.`,
+  nationwide: (net: string) => `${net}: many reports from several cities in the last hour, possibly a country-wide outage.`,
+  waiting: "No reports yet. No signal? Open your city and tap \"No signal here either\" to help everyone.",
 
   alertH: "Notify me about outages on my network",
   alertLede: (net) => `We'll let you know as soon as many users report an outage on ${net}. No newsletter, unsubscribe any time.`,

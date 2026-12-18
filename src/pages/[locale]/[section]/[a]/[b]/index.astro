@@ -6,7 +6,7 @@ import PlanCard from "../../../../../components/PlanCard.astro";
 import { LOCALES, SEG, parseLocale, path, t, type Locale } from "../../../../../lib/i18n";
 import { cheapestPlan, formatDate } from "../../../../../data/markets";
 import Notify from "../../../../../components/Notify.astro";
-import { outageStatus } from "../../../../../data/outages";
+import { EMPTY_STATUS, OUTAGE_THRESHOLD } from "../../../../../data/outages";
 import { notifyText } from "../../../../../lib/notify-text";
 import { plotHtml } from "../../../../../lib/outage-live";
 
@@ -25,12 +25,13 @@ const { lang, market } = parseLocale(locale);
 const d = t(locale);
 const net = market.carriers.find((c) => c.id === carrierId)!;
 const city = market.cities.find((c) => c.slug === citySlug)!;
-const st = outageStatus(market.code, net.id, city.slug);
+// Built with no reports; functions/[locale]/[section]/[carrier]/[city].ts puts the live numbers in on every request.
+const st = EMPTY_STATUS;
 const nt = notifyText(lang);
 
-// Alternatives: cheapest plan on each other carrier that has no outage in this city.
+// Alternatives: cheapest plan on each other carrier.
 const alternatives = market.carriers
-  .filter((c) => c.id !== net.id && !outageStatus(market.code, c.id, city.slug).active)
+  .filter((c) => c.id !== net.id)
   .map((c) => cheapestPlan(market, c.id))
   .filter((p) => p !== undefined)
   .sort((x, y) => x.price - y.price);
@@ -71,6 +72,7 @@ const jsonLd = [
         <nav aria-label="Breadcrumb" class="crumbs small"><a href={path.home(locale)}>Netzcheck</a> / <a href={path.outages(locale)}>{d.navOutages}</a> / {net.name} {city.name}</nav>
         <h1>{d.outageH1(net.name, city.name)}</h1>
         <p class="lede">{d.outageDesc(net.name, city.name)}</p>
+        <div data-live="wide"></div>
         <p><span class:list={["status", { down: st.active }]} data-live="status">{st.active ? d.statusActive : d.statusOk}</span></p>
         <form class="report" data-live="root"
           data-place={JSON.stringify({ country: market.code, carrier: net.id, city: city.slug })}
@@ -83,7 +85,7 @@ const jsonLd = [
         <figcaption><strong data-live="count">{st.reports24h}</strong> {d.reports24}</figcaption>
         <div class="plot" role="img" aria-label={`${d.chartLabel}: ${st.hourly.join(", ")}`} data-live="plot" set:html={plotHtml(st, d.normalLevel)}></div>
         <p class="axis small mute"><span>{d.hoursAgo}</span><span>{d.now}</span></p>
-        <p class="small mute" style="margin:0" data-live="note">{d.sampleNote}</p>
+        <p class="small mute" style="margin:0" data-live="note">{nt.sourceNote(OUTAGE_THRESHOLD)}</p>
       </figure>
     </div>
   </section>
@@ -126,6 +128,7 @@ const jsonLd = [
 </Base>
 <style>
   .alarm { background: #b3261e; }
+  [data-live=wide] :global(.wide) { margin: 0 0 12px; font-weight: 700; }
   .crumbs { margin-bottom: 14px; opacity: 0.85; }
   .report { margin-top: 20px; display: grid; gap: 10px; justify-items: start; }
   .report p:empty { display: none; }

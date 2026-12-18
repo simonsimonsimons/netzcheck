@@ -1,7 +1,7 @@
 // Outage reports, subscriptions (double opt-in), alerts and contract-end reminders.
 // Shared by both features: one subscriptions table, one delivery path (Web Push or email).
 import { MARKETS, cheapestPlan, formatPrice, planLabel, type Lang, type Market, type Plan } from "../data/markets";
-import { OUTAGE_THRESHOLD } from "../data/outages";
+import { OUTAGE_THRESHOLD, isNationwide } from "../data/outages";
 import { LOCALES, parseLocale, path, type Locale } from "../lib/i18n";
 import { emailEnabled, sendMail, simpleHtml } from "./mail";
 import { msg, type AlertFacts } from "./messages";
@@ -57,12 +57,42 @@ export interface LiveStatus { active: boolean; reports24h: number; lastHour: num
 export async function liveStatus(env: Env, p: Place): Promise<LiveStatus> {
   const t = now();
   const { results } = await env.NOTIFY_DB.prepare(
-    "SELECT (? - created_at) / 3600 AS h, COUNT(*) AS n FROM reports WHERE country = ? AND carrier = ? AND city = ? AND created_at > ? GROUP BY h",
+    "SELECT CAST((? - created_at) / 3600 AS INTEGER) AS h, COUNT(*) AS n FROM reports WHERE country = ? AND carrier = ? AND city = ? AND created_at > ? GROUP BY h",
   ).bind(t, p.market.code, p.carrier, p.city, t - 24 * HOUR).all<{ h: number; n: number }>();
   const hourly = Array(24).fill(0) as number[];
   for (const r of results) if (r.h >= 0 && r.h < 24) hourly[23 - r.h] = r.n;
   const lastHour = hourly[23];
   return { active: lastHour >= OUTAGE_THRESHOLD, reports24h: hourly.reduce((a, b) => a + b, 0), lastHour, hourly };
+}
+
+export interface CountryStatus {
+  /** live status per carrier and city, key "<carrier>|<city>"; places without reports are missing */
+  places: Record<string, LiveStatus>;
+  /** carriers whose reports in the last hour add up to a country-wide outage */
+  nationwide: string[];
+}
+
+/** Live status of every network and city in one country, from a single query. */
+export async function countryStatus(env: Env, market: Market): Promise<CountryStatus> {
+  const t = now();
+  const { results } = await env.NOTIFY_DB.prepare(
+    "SELECT carrier, city, CAST((? - created_at) / 3600 AS INTEGER) AS h, COUNT(*) AS n FROM reports WHERE country = ? AND created_at > ? GROUP BY carrier, city, h",
+  ).bind(t, market.code, t - 24 * HOUR).all<{ carrier: string; city: string; h: number; n: number }>();
+  const places: Record<string, LiveStatus> = {};
+  for (const r of results) {
+    if (r.h < 0 || r.h >= 24) continue;
+    const st = (places[`${r.carrier}|${r.city}`] ??= { active: false, reports24h: 0, lastHour: 0, hourly: Array(24).fill(0) });
+    st.hourly[23 - r.h] = r.n;
+  }
+  for (const st of Object.values(places)) {
+    st.lastHour = st.hourly[23];
+    st.reports24h = st.hourly.reduce((a, b) => a + b, 0);
+    st.active = st.lastHour >= OUTAGE_THRESHOLD;
+  }
+  const nationwide = market.carriers
+    .map((c) => c.id)
+    .filter((id) => isNationwide(market.cities.map((city) => places[`${id}|${city.slug}`]?.lastHour ?? 0)));
+  return { places, nationwide };
 }
 
 /** Stores one report (one per person, place and hour) and opens an outage event at the threshold. */
