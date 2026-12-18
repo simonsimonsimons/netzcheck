@@ -36,7 +36,20 @@ const board = boardHtml(outageRows(locale, () => EMPTY_STATUS), { reports24: d.r
       <h1>{d.outagesH1(country)}</h1>
       <p class="lede">{d.outagesDesc(country)}</p>
       <p class="small source">{nt.sourceNote(OUTAGE_THRESHOLD)}</p>
+      <p class="small updated" data-live="updated"></p>
       <div data-live="wide"></div>
+      <form class="quick" data-text={JSON.stringify({ thanks: nt.reportThanks, dup: nt.reportDup, fail: nt.reportFail })}>
+        <p class="quick-h">{nt.quickH}</p>
+        <label><span class="small">{d.net}</span>
+          <select name="carrier" required>{market.carriers.map((c) => <option value={c.id}>{c.name}</option>)}</select>
+        </label>
+        <label><span class="small">{nt.quickCity}</span>
+          <select name="city" required>{market.cities.map((c) => <option value={c.slug}>{c.name}</option>)}</select>
+        </label>
+        <button class="btn" type="submit">{nt.report}</button>
+        <p class="small out" role="status" aria-live="polite"></p>
+        <input type="hidden" name="country" value={market.code} />
+      </form>
     </div>
   </section>
   <section class="band">
@@ -47,6 +60,14 @@ const board = boardHtml(outageRows(locale, () => EMPTY_STATUS), { reports24: d.r
   </section>
 </Base>}
 <style>
+  .updated { margin: 6px 0 0; opacity: 0.85; }
+  .updated:empty { display: none; }
+  .quick { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+  .quick-h { flex-basis: 100%; margin: 0; font-weight: 700; }
+  .quick label { display: grid; gap: 4px; }
+  .quick select { font: inherit; padding: 10px 12px; border-radius: 4px; border: 1px solid var(--rule); min-width: 180px; }
+  .quick .out { flex-basis: 100%; margin: 0; font-weight: 700; }
+  .quick .out:empty { display: none; }
   .source { max-width: 62ch; opacity: 0.85; }
   .waiting:empty { display: none; }
   [data-live=wide] :global(.wide) { margin: 16px 0 0; padding: 10px 14px; background: #b3261e; color: #fff; font-weight: 700; border-radius: 4px; }
@@ -62,3 +83,30 @@ const board = boardHtml(outageRows(locale, () => EMPTY_STATUS), { reports24: d.r
   .board :global(.status) { grid-area: status; border: 1px solid var(--rule); justify-self: end; }
   @media (max-width: 640px) { .board :global(a) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name status" "load load" "meta meta"; } }
 </style>
+<script>
+  // Quick report: pick network and city, one click counts a "no signal" report, then reload for live numbers.
+  document.querySelectorAll<HTMLFormElement>("form.quick").forEach((f) => {
+    const T = JSON.parse(f.dataset.text!);
+    const out = f.querySelector<HTMLElement>(".out")!;
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = f.querySelector("button")!;
+      btn.disabled = true;
+      const fd = new FormData(f);
+      try {
+        const res = await fetch("/api/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ country: fd.get("country"), carrier: fd.get("carrier"), city: fd.get("city") }),
+        });
+        if (!res.ok) throw new Error();
+        const { counted } = (await res.json()) as { counted: boolean };
+        out.textContent = counted ? T.thanks : T.dup;
+        setTimeout(() => location.reload(), 1500);
+      } catch {
+        out.textContent = T.fail;
+        btn.disabled = false;
+      }
+    });
+  });
+</script>

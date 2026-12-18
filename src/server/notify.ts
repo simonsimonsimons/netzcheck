@@ -70,19 +70,24 @@ export interface CountryStatus {
   places: Record<string, LiveStatus>;
   /** carriers whose reports in the last hour add up to a country-wide outage */
   nationwide: string[];
+  /** unix seconds of the latest report per place (same keys as places) */
+  lastAt: Record<string, number>;
 }
 
 /** Live status of every network and city in one country, from a single query. */
 export async function countryStatus(env: Env, market: Market): Promise<CountryStatus> {
   const t = now();
   const { results } = await env.NOTIFY_DB.prepare(
-    "SELECT carrier, city, CAST((? - created_at) / 3600 AS INTEGER) AS h, COUNT(*) AS n FROM reports WHERE country = ? AND created_at > ? GROUP BY carrier, city, h",
-  ).bind(t, market.code, t - 24 * HOUR).all<{ carrier: string; city: string; h: number; n: number }>();
+    "SELECT carrier, city, CAST((? - created_at) / 3600 AS INTEGER) AS h, COUNT(*) AS n, MAX(created_at) AS last FROM reports WHERE country = ? AND created_at > ? GROUP BY carrier, city, h",
+  ).bind(t, market.code, t - 24 * HOUR).all<{ carrier: string; city: string; h: number; n: number; last: number }>();
   const places: Record<string, LiveStatus> = {};
+  const lastAt: Record<string, number> = {};
   for (const r of results) {
     if (r.h < 0 || r.h >= 24) continue;
     const st = (places[`${r.carrier}|${r.city}`] ??= { active: false, reports24h: 0, lastHour: 0, hourly: Array(24).fill(0) });
     st.hourly[23 - r.h] = r.n;
+    const key = `${r.carrier}|${r.city}`;
+    lastAt[key] = Math.max(lastAt[key] ?? 0, r.last);
   }
   for (const st of Object.values(places)) {
     st.lastHour = st.hourly[23];
@@ -92,7 +97,7 @@ export async function countryStatus(env: Env, market: Market): Promise<CountrySt
   const nationwide = market.carriers
     .map((c) => c.id)
     .filter((id) => isNationwide(market.cities.map((city) => places[`${id}|${city.slug}`]?.lastHour ?? 0)));
-  return { places, nationwide };
+  return { places, nationwide, lastAt };
 }
 
 /** Stores one report (one per person, place and hour) and opens an outage event at the threshold. */
