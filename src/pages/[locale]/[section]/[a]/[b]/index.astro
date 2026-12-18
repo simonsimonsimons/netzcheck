@@ -74,6 +74,7 @@ const jsonLd = [
         <p class="lede">{d.outageDesc(net.name, city.name)}</p>
         <div data-live="wide"></div>
         <p><span class:list={["status", { down: st.active }]} data-live="status">{st.active ? d.statusActive : d.statusOk}</span></p>
+        <p class="small updated" data-live="updated"></p>
         <form class="report" data-live="root"
           data-place={JSON.stringify({ country: market.code, carrier: net.id, city: city.slug })}
           data-text={JSON.stringify({ thanks: nt.reportThanks, dup: nt.reportDup, fail: nt.reportFail, active: d.statusActive, ok: d.statusOk, normal: d.normalLevel, chart: d.chartLabel, live: nt.liveNote })}>
@@ -129,6 +130,8 @@ const jsonLd = [
 <style>
   .alarm { background: #b3261e; }
   [data-live=wide] :global(.wide) { margin: 0 0 12px; font-weight: 700; }
+  .updated { margin: -4px 0 0; opacity: 0.85; }
+  .updated:empty { display: none; }
   .crumbs { margin-bottom: 14px; opacity: 0.85; }
   .report { margin-top: 20px; display: grid; gap: 10px; justify-items: start; }
   .report p:empty { display: none; }

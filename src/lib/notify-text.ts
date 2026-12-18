@@ -13,6 +13,8 @@ const de = {
   reportDup: "Deine Meldung aus der letzten Stunde zählt schon mit.",
   reportFail: "Das hat nicht geklappt. Bitte versuch es gleich noch mal.",
   liveNote: "Meldungen von Nutzern auf Netzcheck, live.",
+  quickH: "Kein Netz? Melde es hier, das hilft allen in deiner Stadt.",
+  quickCity: "Stadt",
   sourceNote: (n: number) =>
     `Grundlage sind Meldungen von Nutzern auf Netzcheck („Hier hab ich auch kein Netz“), live und ohne Verzögerung. Eine Störung zeigen wir ab ${n} Meldungen pro Stunde in einer Stadt. Die Netzbetreiber veröffentlichen selbst keine offenen Störungsdaten.`,
   nationwide: (net: string) => `${net}: gehäufte Meldungen aus mehreren Städten in der letzten Stunde, möglicherweise eine landesweite Störung.`,
@@ -72,6 +74,8 @@ const en: Dict = {
   reportDup: "Your report from the last hour already counts.",
   reportFail: "That didn't work. Please try again in a moment.",
   liveNote: "Reports from Netzcheck users, live.",
+  quickH: "No signal? Report it here, it helps everyone in your city.",
+  quickCity: "City",
   sourceNote: (n: number) =>
     `Based on reports from Netzcheck users ("No signal here either"), live and without delay. We show an outage from ${n} reports per hour in one city. The carriers themselves publish no open outage data.`,
   nationwide: (net: string) => `${net}: many reports from several cities in the last hour, possibly a country-wide outage.`,

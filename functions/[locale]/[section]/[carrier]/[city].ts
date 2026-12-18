@@ -5,7 +5,8 @@ import { LOCALES, SEG, parseLocale, t, type Locale } from "../../../../src/lib/i
 import { notifyText } from "../../../../src/lib/notify-text";
 import { nationwideHtml, plotHtml } from "../../../../src/lib/outage-live";
 import { EMPTY_STATUS } from "../../../../src/data/outages";
-import { countryStatus, place } from "../../../../src/server/notify";
+import { countryStatus, now, place } from "../../../../src/server/notify";
+import { clock, seoText, updatedLine } from "../../../../src/lib/outage-seo";
 import type { Handler } from "../../../../src/server/types";
 
 const OUTAGE_PAGE = new RegExp(`^/(${LOCALES.join("|")})/(${SEG.outage.de}|${SEG.outage.en})/([a-z0-9-]+)/([a-z0-9-]+)/$`);
@@ -19,13 +20,21 @@ export const onRequestGet: Handler = async (ctx) => {
   const p = place(market.code, m[3], m[4]);
   if (!p) return res;
 
-  let live, wide;
+  let live, wide, lastAt: number | undefined;
   try {
     const cs = await countryStatus(ctx.env, market);
     live = cs.places[`${p.carrier}|${p.city}`] ?? EMPTY_STATUS;
     wide = cs.nationwide.includes(p.carrier);
+    lastAt = cs.lastAt[`${p.carrier}|${p.city}`];
   } catch (e) { console.error("live status", e); return res; }
   const netName = market.carriers.find((c) => c.id === p.carrier)!.name;
+  const cityName = market.cities.find((c) => c.slug === p.city)!.name;
+  const ts = now();
+  const time = clock(ts, lang);
+  const s = seoText(lang);
+  // Live numbers in title and snippet while something is happening; the evergreen title otherwise.
+  const title = live.active || wide ? s.placeTitle(netName, cityName, live.hourly[23], time) : null;
+  const desc = live.reports24h > 0 ? s.placeDesc(netName, cityName, live.hourly[23], live.reports24h, time) : null;
   const d = t(locale);
   const n = notifyText(lang);
 
@@ -45,6 +54,11 @@ export const onRequestGet: Handler = async (ctx) => {
         el.setAttribute("class", cls.join(" "));
       },
     })
+    .on("title", { element(el) { if (title) el.setInnerContent(title); } })
+    .on('meta[property="og:title"]', { element(el) { if (title) el.setAttribute("content", title); } })
+    .on('meta[name="description"]', { element(el) { if (desc) el.setAttribute("content", desc); } })
+    .on('meta[property="og:description"]', { element(el) { if (desc) el.setAttribute("content", desc); } })
+    .on("[data-live=updated]", { element(el) { el.setInnerContent(updatedLine(lang, ts, lastAt)); } })
     .on("[data-live=count]", { element(el) { el.setInnerContent(String(live.reports24h)); } })
     .on("[data-live=plot]", {
       element(el) {

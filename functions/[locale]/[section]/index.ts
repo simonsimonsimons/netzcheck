@@ -6,7 +6,8 @@ import { notifyText } from "../../../src/lib/notify-text";
 import { outageRows } from "../../../src/lib/outage-board";
 import { boardHtml, nationwideHtml } from "../../../src/lib/outage-live";
 import { EMPTY_STATUS } from "../../../src/data/outages";
-import { countryStatus } from "../../../src/server/notify";
+import { countryStatus, now } from "../../../src/server/notify";
+import { clock, seoText, updatedLine } from "../../../src/lib/outage-seo";
 import type { Handler } from "../../../src/server/types";
 
 const OVERVIEW = new RegExp(`^/(${LOCALES.join("|")})/(${SEG.outage.de}|${SEG.outage.en})/$`);
@@ -25,8 +26,25 @@ export const onRequestGet: Handler = async (ctx) => {
   const rows = outageRows(locale, (carrier, city) => live.places[`${carrier}|${city}`] ?? EMPTY_STATUS);
   const anyReports = rows.some((r) => r.st.reports24h > 0);
   const wide = market.carriers.filter((c) => live.nationwide.includes(c.id)).map((c) => c.name);
+  const ts = now();
+  const time = clock(ts, lang);
+  const s = seoText(lang);
+  const country = market.name[lang];
+  const activeRows = rows.filter((r) => r.st.active);
+  const downNets = market.carriers
+    .filter((c) => live.nationwide.includes(c.id) || market.cities.some((city) => live.places[`${c.id}|${city.slug}`]?.active))
+    .map((c) => c.name);
+  const day = rows.reduce((a, r) => a + r.st.reports24h, 0);
+  const lastAt = Math.max(0, ...Object.values(live.lastAt)) || undefined;
+  const title = downNets.length ? s.countryTitle(country, downNets, time) : null;
+  const desc = day > 0 ? s.countryDesc(country, activeRows.length, day, time) : null;
 
   const out = new HTMLRewriter()
+    .on("title", { element(el) { if (title) el.setInnerContent(title); } })
+    .on('meta[property="og:title"]', { element(el) { if (title) el.setAttribute("content", title); } })
+    .on('meta[name="description"]', { element(el) { if (desc) el.setAttribute("content", desc); } })
+    .on('meta[property="og:description"]', { element(el) { if (desc) el.setAttribute("content", desc); } })
+    .on("[data-live=updated]", { element(el) { el.setInnerContent(updatedLine(lang, ts, lastAt)); } })
     .on("[data-live=board]", { element(el) { el.setInnerContent(boardHtml(rows, { reports24: d.reports24, active: d.statusActive, ok: d.statusOk }), { html: true }); } })
     .on("[data-live=wide]", { element(el) { el.setInnerContent(nationwideHtml(wide, n.nationwide), { html: true }); } })
     .on("[data-live=empty]", { element(el) { if (anyReports) el.setInnerContent(""); } })
