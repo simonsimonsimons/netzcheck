@@ -1,0 +1,10 @@
+---
+import BrandIndex from "../../../components/catalog/BrandIndex.astro";
+import { catalogLocales } from "../../../lib/catalog";
+import type { Locale } from "../../../lib/i18n";
+
+export function getStaticPaths() {
+  return catalogLocales().filter((l) => l.startsWith("de")).map((locale) => ({ params: { locale } }));
+}
+---
+<BrandIndex locale={Astro.params.locale as Locale} />

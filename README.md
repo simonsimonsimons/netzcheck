@@ -46,6 +46,21 @@ Einstellungen im Pages-Projekt:
 | `src/scripts/autocomplete.ts` | Adresssuche über Photon |
 | `src/pages/` | Statisch erzeugte Seiten |
 
+## Long-Tail-Seiten (SEO)
+
+Viele kleine Seiten für sehr konkrete Suchen, alle aus vorhandenen Daten erzeugt, in der Sitemap und untereinander verlinkt (Footer, Brotkrumen, „Weitere …“-Listen):
+
+| Seite | Adresse | Daten |
+| --- | --- | --- |
+| Anbieter (Netz, Tarife, FAQ „Welches Netz nutzt …?“) | `/de-de/anbieter/<marke>/`, `/en-de/providers/<marke>/` | `src/data/tariffs/de.ts` |
+| Einzelner Tarif mit Alternativen in anderen Netzen | `/de-de/anbieter/<marke>/<tarif>/` | dito |
+| Bestenlisten (günstig, ohne Laufzeit, 5G, Prepaid, unbegrenzt, ab 20/50/100 GB, unter 10 €, Preis pro GB) | `/de-de/bestenliste/<liste>/`, `/en-de/best/<liste>/` | dito, Regeln in `src/lib/catalog.ts` (`BEST_LISTS`) |
+| Netzabdeckung je Stadt/Gemeinde | `/de-de/netzabdeckung/<ort>/`, Übersicht `/de-de/netzabdeckung/` | `src/data/generated/orte-de.json` |
+
+Anbieter-, Tarif- und Bestenlisten-Seiten gibt es nur für Länder mit geprüften Tarifen (`plansChecked`, derzeit Deutschland), damit keine Seiten mit Beispieldaten in den Suchindex kommen. Neue Tarife in `de.ts` erzeugen automatisch neue Seiten.
+
+**Ortsseiten:** `scripts/coverage/orte-de.mjs` läuft in der Action „Abdeckungsdaten aktualisieren“ mit. Es lädt die Gemeindegrenzen vom BKG (VG250-EW mit Einwohnerzahl, sonst VG250; dl-de/by-2-0), nimmt alle Gemeinden ab 5.000 Einwohnern (ohne Einwohnerzahl: alle Städte), höchstens 6.000, und rechnet je Gemeinde über die ganze Fläche die amtlichen Netz-Zahlen (wie im Funkloch-Atlas) und die Schätzung je Netz (wie auf den Stadtseiten). Orte, die schon eine Stadtseite haben (Berlin, München …), bekommen keine zweite. Nur Deutsch (`de-de`), wegen der Dateigrenze von Cloudflare Pages (20.000). Ohne `orte-de.json` gibt es keine Ortsseiten und keinen Link darauf.
+
 ## Umzugs-Check und Widget
 
 - `/de-de/umzug/` (`/en-de/moving/`): eine neue Adresse, alle Netze, Urteil zum bisherigen Netz und günstige Tarife im passenden Netz. Nimmt `?a=…&lat=…&lon=…` entgegen (Link aus dem Widget).

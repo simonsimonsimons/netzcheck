@@ -1,0 +1,52 @@
+---
+// All providers of a market and the network each one uses: /de-de/anbieter/
+import Base from "../../layouts/Base.astro";
+import { brandsOf, catPath, catalogLocales } from "../../lib/catalog";
+import { CATALOG_TEXT } from "../../lib/catalog-text";
+import { parseLocale, path, sameCountry, t, type Locale } from "../../lib/i18n";
+import { carrier, formatPrice } from "../../data/markets";
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const c = CATALOG_TEXT[lang];
+const d = t(locale);
+const brands = brandsOf(market);
+const country = market.name[lang];
+const alternates = sameCountry(locale).filter((l) => catalogLocales().includes(l));
+const site = Astro.site!;
+const jsonLd = [{
+  "@context": "https://schema.org", "@type": "ItemList", name: c.brandsH1(country),
+  itemListElement: brands.map((b, i) => ({ "@type": "ListItem", position: i + 1, name: b.name, url: new URL(catPath.brand(locale, b.name), site).href })),
+}];
+---
+<Base locale={locale} title={c.brandsTitle(country)} description={c.brandsDesc(country, brands.length)} altPath={catPath.brands} alternates={alternates} jsonLd={jsonLd}>
+  <section class="band field">
+    <div class="wrap">
+      <h1>{c.brandsH1(country)}</h1>
+      <p class="lede">{c.brandsDesc(country, brands.length)}</p>
+      <a class="btn" href={path.home(locale)}>{d.checkCta}</a>
+    </div>
+  </section>
+  {market.carriers.map((net) => (
+    <section class="band">
+      <div class="wrap">
+        <h2><span class="swatch" style={`background:${net.color}`}></span> {d.net} {net.name}</h2>
+        <ul class="cards">
+          {brands.filter((b) => b.carrier === net.id).map((b) => (
+            <li>
+              <a href={catPath.brand(locale, b.name)}><b>{b.name}</b></a>
+              <span class="small mute">{b.operator ? c.operator : c.discounter(carrier(market, b.carrier).name)} · {c.plansCount(b.plans.length)} · {c.from(formatPrice(b.plans[0].price, market.currency, lang))}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="small"><a href={path.plans(locale, net.id)}>{d.plansH1(net.name)}</a></p>
+      </div>
+    </section>
+  ))}
+</Base>
+<style>
+  .cards { list-style: none; padding: 0; margin: 16px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .cards li { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 10px; }
+  h2 .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+</style>

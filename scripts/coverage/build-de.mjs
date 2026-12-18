@@ -35,6 +35,7 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { buildAtlas, cellReader, loadDistricts } from "./atlas-de.mjs";
+import { buildPlaces, municipalityFeatures } from "./orte-de.mjs";
 import { BITS, CELL, TECH, TILE, TILE_CELLS, locate, techAt, techScore, tileName, project } from "../../src/lib/grid.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -433,6 +434,28 @@ async function writeAtlas(set, schema) {
   }
 }
 
+/**
+ * Ortsseiten: official counts and per-operator estimate per municipality.
+ * Optional like the atlas: without boundaries the last committed file stays.
+ */
+async function writePlaces(counts, perOperator, schema) {
+  const out = join(ROOT, "src/data/generated/orte-de.json");
+  try {
+    const crs = SOURCES.crs ?? "EPSG:3035";
+    const cache = join(ROOT, ".cache/coverage");
+    const districts = await loadDistricts(cache, crs);
+    const json = await buildPlaces(municipalityFeatures(cache, crs), {
+      counts, perOperator, read: cellReader(schema.kind === "counts" ? "counts" : "operators", OPERATORS.length),
+      operators: OPERATORS, districts, crs, stand: SOURCES.stand, year: Number(SOURCES.stand.slice(0, 4)),
+    });
+    if (json.places.length < 500) throw new Error(`only ${json.places.length} places`);
+    writeFileSync(out, JSON.stringify(json));
+    console.log(`orte: ${json.places.length} places written`);
+  } catch (e) {
+    console.warn(`orte: skipped (${e instanceof Error ? e.message : e})`);
+  }
+}
+
 function writeOutput(set, header, schema, extra = {}) {
   // The count format is a different dataset: per-operator readers must not mistake it for theirs.
   const counts = schema.kind === "counts";
@@ -507,6 +530,9 @@ async function main() {
           en: "How many networks offer 2G, 4G or 5G at a place comes from official Bundesnetzagentur data. Which network that is, we estimate from each operator's nationwide coverage. Calculated for outdoors.",
         },
       });
+      await writePlaces(set, est, schema);
+    } else if (schema.kind !== "counts") {
+      await writePlaces(set, set, schema);
     }
   } catch (e) {
     const production = process.env.CF_PAGES_BRANCH === "main";

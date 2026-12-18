@@ -1,0 +1,81 @@
+---
+// One provider: /de-de/anbieter/fraenk/. Ranks for "fraenk Netz", "fraenk Tarife", "Blau welches Netz".
+import Base from "../../layouts/Base.astro";
+import PlanCard from "../PlanCard.astro";
+import { brandsOf, catPath, catalogLocales, type Brand } from "../../lib/catalog";
+import { CATALOG_TEXT } from "../../lib/catalog-text";
+import { parseLocale, path, sameCountry, t, type Locale } from "../../lib/i18n";
+import { carrier, formatDate, formatPrice, planLabel } from "../../data/markets";
+
+interface Props { locale: Locale; brand: Brand }
+const { locale, brand } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const c = CATALOG_TEXT[lang];
+const d = t(locale);
+const net = carrier(market, brand.carrier);
+const cheapest = brand.plans[0];
+const price = formatPrice(cheapest.price, market.currency, lang);
+const all = brandsOf(market).filter((b) => b.slug !== brand.slug);
+const sameNet = all.filter((b) => b.carrier === brand.carrier);
+const otherNets = all.filter((b) => b.carrier !== brand.carrier);
+const faq = c.brandFaq(brand.name, net.name, brand.operator, planLabel(cheapest), price, brand.plans.some((p) => p.fiveG), brand.plans.some((p) => p.termMonths === 1));
+const title = brand.operator ? c.brandTitleOp(brand.name) : c.brandTitle(brand.name, net.name);
+const desc = c.brandDesc(brand.name, net.name, brand.plans.length, price);
+const alternates = sameCountry(locale).filter((l) => catalogLocales().includes(l));
+const site = Astro.site!;
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+  { "@context": "https://schema.org", "@type": "ItemList", name: c.brandPlans(brand.name),
+    itemListElement: brand.plans.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: new URL(catPath.plan(locale, p), site).href, name: planLabel(p) })) },
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Netzcheck", item: new URL(path.home(locale), site).href },
+    { "@type": "ListItem", position: 2, name: c.crumbsBrands, item: new URL(catPath.brands(locale), site).href },
+    { "@type": "ListItem", position: 3, name: brand.name, item: new URL(catPath.brand(locale, brand.name), site).href },
+  ] },
+];
+---
+<Base locale={locale} title={title} description={desc} altPath={(l) => catPath.brand(l, brand.name)} alternates={alternates} jsonLd={jsonLd}>
+  <section class="band field">
+    <div class="wrap split">
+      <div>
+        <p class="small crumbs"><a href={catPath.brands(locale)}>{c.crumbsBrands}</a></p>
+        <h1>{c.brandH1(brand.name)}</h1>
+        <p class="lede">{c.brandLede(brand.name, net.name, brand.operator)}</p>
+        <a class="btn" href={path.home(locale)}>{d.checkCta}</a>
+      </div>
+      <div class="panel">
+        <p class="small mute">{d.net}</p>
+        <p class="big"><span class="swatch" style={`background:${net.color}`}></span> {net.name}</p>
+        <p class="small">{brand.operator ? c.operator : c.discounter(net.name)} · {c.plansCount(brand.plans.length)} · {c.from(price)}</p>
+        <p class="small"><a href={path.plans(locale, net.id)}>{d.plansH1(net.name)}</a></p>
+      </div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <h2>{c.brandPlans(brand.name)}</h2>
+      <ol class="offers" style="margin-top:20px">
+        {brand.plans.map((p, i) => <PlanCard plan={p} market={market} locale={locale} pick={i === 0} subId={`${locale}-anbieter-${brand.slug}-${i + 1}`} />)}
+      </ol>
+      <ul class="links">{brand.plans.map((p) => <li><a href={catPath.plan(locale, p)}>{planLabel(p)}</a></li>)}</ul>
+      <p class="mute small" style="margin-top:16px">{d.adNote}{market.plansChecked && ` ${d.pricesChecked(formatDate(market.plansChecked, lang))}`}</p>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <h2>{d.faq}</h2>
+      {faq.map(([q, a]) => <details class="faq"><summary>{q}</summary><p>{a}</p></details>)}
+      {sameNet.length > 0 && <><h2 style="margin-top:40px">{c.sameNet(net.name)}</h2>
+        <ul class="links">{sameNet.map((b) => <li><a href={catPath.brand(locale, b.name)}>{b.name}</a></li>)}</ul></>}
+      <h2 style="margin-top:40px">{c.otherNets}</h2>
+      <ul class="links">{otherNets.map((b) => <li><a href={catPath.brand(locale, b.name)}>{b.name}</a> <span class="small mute">({carrier(market, b.carrier).name})</span></li>)}</ul>
+    </div>
+  </section>
+</Base>
+<style>
+  .crumbs { margin: 0 0 12px; }
+  .big { font-size: 28px; font-weight: 700; margin: 4px 0 8px; }
+  .big .swatch { display: inline-block; width: 18px; height: 18px; border-radius: 4px; }
+  .links { list-style: none; padding: 0; margin: 16px 0 0; columns: 3 220px; }
+  .links li { padding: 4px 0; break-inside: avoid; }
+</style>

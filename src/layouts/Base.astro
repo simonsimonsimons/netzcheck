@@ -2,6 +2,9 @@
 import { LOCALES, hreflang, parseLocale, path, sameCountry, t, type Locale } from "../lib/i18n";
 import { atlasFor } from "../lib/atlas";
 import { NT_TEXT } from "../lib/netztest-text";
+import { catPath, hasCatalog } from "../lib/catalog";
+import { CATALOG_TEXT } from "../lib/catalog-text";
+import { placesFor } from "../lib/places";
 import "../styles/global.css";
 
 interface Props {
@@ -29,6 +32,9 @@ const langSwitch = LOCALES.filter((l) => l.endsWith(locale.slice(-2)));
 const countrySwitch = LOCALES.filter((l) => l.startsWith(lang));
 const here = Astro.url.pathname;
 const hasAtlas = Boolean(atlasFor(market.code));
+const catalog = hasCatalog(market.code);
+const ct = CATALOG_TEXT[lang];
+const placeIndex = locale === "de-de" && placesFor(market.code) ? `/${locale}/netzabdeckung/` : undefined;
 ---
 <!doctype html>
 <html lang={hreflang(locale)}>
@@ -76,6 +82,11 @@ const hasAtlas = Boolean(atlasFor(market.code));
     </header>
     <main><slot /></main>
     <footer class="band"><div class="wrap">
+      {catalog && <p class="explore">
+        <a href={catPath.brands(locale)}>{ct.navBrands}</a> · <a href={catPath.bests(locale)}>{ct.navBest}</a>
+        {placeIndex && <> · <a href={placeIndex}>Netzabdeckung nach Ort</a></>}
+        {market.carriers.map((c) => <> · <a href={path.plans(locale, c.id)}>{d.plansH1(c.name)}</a></>)}
+      </p>}
       <p>{d.sampleNote}</p>
       <p>{d.footer}</p>
       <p class="legal"><a href={path.imprint(locale)}>{d.imprint}</a> · <a href={path.privacy(locale)}>{d.privacy}</a></p>

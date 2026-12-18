@@ -1,0 +1,143 @@
+---
+// One municipality: /de-de/netzabdeckung/bad-toelz/. Built for "Netzabdeckung <Ort>",
+// "Funkloch <Ort>" and "bestes Handynetz <Ort>"; leads to the address check and to plans.
+import Base from "../layouts/Base.astro";
+import CoverageSource from "./CoverageSource.astro";
+import PlanCard from "./PlanCard.astro";
+import { level } from "../lib/coverage";
+import { coverageMeta } from "../lib/coverage-real";
+import { networksMeta } from "../lib/coverage-networks";
+import { COVERAGE_TEXT } from "../lib/coverage-text";
+import { PLACE_TEXT as x } from "../lib/place-text";
+import { formatPop, landRank, sameDistrict, type Place, type Places } from "../lib/places";
+import { atlasFor } from "../lib/atlas";
+import { catPath } from "../lib/catalog";
+import { path, t, type Locale } from "../lib/i18n";
+import { MARKETS, formatDate, formatPrice, planLabel } from "../data/markets";
+
+interface Props { locale: Locale; data: Places; place: Place }
+const { locale, data, place } = Astro.props;
+const market = MARKETS.DE;
+const d = t(locale);
+const ct = COVERAGE_TEXT.de;
+const meta = coverageMeta("DE");
+const source = networksMeta("DE") ?? meta;
+const nets = market.carriers
+  .map((c) => ({ c, s: place.nets[c.id] }))
+  .filter((n) => n.s)
+  .sort((a, b) => b.s.score - a.s.score || b.s.g4 - a.s.g4 || b.s.g5 - a.s.g5);
+const best = nets[0];
+const second = nets[1];
+const plans = market.plans.filter((p) => p.carrier === best.c.id).sort((a, b) => a.price - b.price).slice(0, 4);
+const secondPlan = second && market.plans.filter((p) => p.carrier === second.c.id && p.termMonths === 1).sort((a, b) => a.price - b.price)[0];
+const { rank, of } = landRank(data.places, place);
+const atlas = atlasFor("DE");
+const district = atlas?.districts.find((k) => k.ags === place.kreis?.ags);
+const neighbours = sameDistrict(data.places, place).sort((a, b) => a.name.localeCompare(b.name, "de"));
+const kreisName = place.kreis?.name ?? place.land;
+const pc = place.counts;
+const figures = [
+  { label: x.fIndex, v: pc.index, bad: true },
+  { label: x.fWhite, v: pc.white, bad: true },
+  { label: x.fDead, v: pc.dead, bad: true },
+  { label: x.fMulti, v: pc.multi, bad: false },
+  { label: x.fG5, v: pc.g5, bad: false },
+];
+const price = formatPrice(plans[0].price, market.currency, "de");
+const faq = x.faq(place.name, best.c.name, best.s.g4, second?.c.name ?? "", x.pct(pc.white), x.pct(pc.dead), x.pct(pc.index), planLabel(plans[0]), price, data.stand);
+const site = Astro.site!;
+const url = new URL(path.coverage(locale, place.slug), site).href;
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: x.indexH1, item: new URL(`/${locale}/netzabdeckung/`, site).href },
+    ...(district ? [{ "@type": "ListItem", position: 2, name: district.name, item: new URL(path.atlasDistrict(locale, district.slug), site).href }] : []),
+    { "@type": "ListItem", position: district ? 3 : 2, name: place.name, item: url },
+  ] },
+];
+---
+<Base locale={locale} title={x.title(place.name, best.c.name)} description={x.desc(place.name, kreisName, best.c.name, x.pct(pc.white))}
+  altPath={(l) => path.coverage(l, place.slug)} alternates={[locale]} jsonLd={jsonLd}>
+  <section class="band field">
+    <div class="wrap split">
+      <div>
+        <p class="small crumbs"><a href={`/${locale}/netzabdeckung/`}>{x.indexH1}</a>{district && <> › <a href={path.atlasDistrict(locale, district.slug)}>{district.name}</a></>}</p>
+        <h1>{x.h1(place.name)}</h1>
+        <p class="lede">{x.lede(place.name, place.bez, place.land, place.km2, place.ewz ? formatPop(place.ewz, "de") : undefined)}</p>
+        <p class="lede">{x.rankLine(rank, of, place.land)}.</p>
+        <a class="btn" href={path.home(locale)}>{d.checkCta}</a>
+      </div>
+      <div class="panel">
+        <h2 class="figs-h">{x.nets}</h2>
+        {nets.map(({ c, s }) => (
+          <div class="cov">
+            <span class="carrier"><span class="swatch" style={`background:${c.color}`}></span>{c.name}</span>
+            <span class="meter" data-l={level(s.score)} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span><b>{d.levels[level(s.score)]}</b> <span class="mute">{s.score}/100</span></span>
+            <span class="share small mute">{x.share(s.g4, s.g5)}</span>
+          </div>
+        ))}
+        <p class="small mute" style="margin:12px 0 0">{x.estimate} {x.street}</p>
+      </div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap split">
+      <div>
+        <h2>{x.official}</h2>
+        {figures.map((f) => (
+          <div class="fig">
+            <span>{f.label}</span>
+            <b>{x.pct(f.v)}</b>
+            <span class:list={["bar", { bad: f.bad }]} style={`--w:${Math.min(100, f.v)}%`} aria-hidden="true"></span>
+          </div>
+        ))}
+        {district && <p class="small">{x.kreisCompare(district.name, x.pct(district.index))}</p>}
+      </div>
+      <div>
+        {source && <CoverageSource meta={source} lang="de" />}
+        {meta?.note && <p class="small mute">{meta.note.de}</p>}
+        <p class="small mute">{x.boundary(data.boundary.name.de, data.boundary.attribution)} <a href={data.boundary.licenseUrl} rel="license noopener" target="_blank">{data.boundary.license}</a></p>
+      </div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <h2>{x.plansTitle(best.c.name, place.name)}</h2>
+      <p class="lede">{x.plansLede(best.c.name)}</p>
+      <ol class="offers" style="margin-top:16px">
+        {plans.map((p, i) => <PlanCard plan={p} market={market} locale={locale} pick={i === 0} subId={`${locale}-ort-${place.slug}-${i + 1}`.slice(0, 100)} />)}
+      </ol>
+      {secondPlan && pc.multi >= 50 && <>
+        <h3 style="margin-top:32px">{x.secondTitle}</h3>
+        <p>{x.secondText(x.pct(pc.multi))}</p>
+        <ol class="offers"><PlanCard plan={secondPlan} market={market} locale={locale} subId={`${locale}-ort-zweitsim-${second!.c.id}`} /></ol>
+      </>}
+      <p class="mute small" style="margin-top:16px">{d.adNote}{market.plansChecked && ` ${d.pricesChecked(formatDate(market.plansChecked, "de"))}`}</p>
+      <p class="small"><a href={catPath.brands(locale)}>Alle Anbieter und ihre Netze</a> · <a href={catPath.bests(locale)}>Bestenlisten</a> · <a href={path.plans(locale, best.c.id)}>{d.plansH1(best.c.name)}</a></p>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <h2>{d.faq}</h2>
+      {faq.map(([q, a]) => <details class="faq"><summary>{q}</summary><p>{a}</p></details>)}
+      {neighbours.length > 0 && <>
+        <h2 style="margin-top:40px">{x.sameKreis(kreisName)}</h2>
+        <ul class="links">{neighbours.map((p) => <li><a href={path.coverage(locale, p.slug)}>{p.name}</a></li>)}</ul>
+      </>}
+      {district && <p style="margin-top:24px"><a href={path.atlasDistrict(locale, district.slug)}>{x.toKreis(district.name)}</a></p>}
+    </div>
+  </section>
+</Base>
+<style>
+  .crumbs { margin: 0 0 12px; }
+  .figs-h { font-size: 20px; margin-bottom: 8px; }
+  .cov { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(110px, auto); gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .cov .share { grid-column: 1 / -1; margin-top: -8px; }
+  .fig { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .fig b { font-variant-numeric: tabular-nums; }
+  .fig .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--good) var(--w), var(--rule) var(--w)); }
+  .fig .bar.bad { background: linear-gradient(90deg, var(--weak) var(--w), var(--rule) var(--w)); }
+  .links { list-style: none; padding: 0; margin: 16px 0 0; columns: 3 220px; }
+  .links li { padding: 4px 0; break-inside: avoid; }
+</style>

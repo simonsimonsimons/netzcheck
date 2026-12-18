@@ -1,0 +1,12 @@
+---
+import PlanPage from "../../../../../components/catalog/PlanPage.astro";
+import { brandsOf, catalogLocales, planSlug } from "../../../../../lib/catalog";
+import { parseLocale, type Locale } from "../../../../../lib/i18n";
+
+export function getStaticPaths() {
+  return catalogLocales().filter((l) => l.startsWith("de")).flatMap((locale) =>
+    brandsOf(parseLocale(locale).market).flatMap((brand) =>
+      brand.plans.map((plan) => ({ params: { locale, brand: brand.slug, plan: planSlug(plan) }, props: { brand, plan } }))));
+}
+---
+<PlanPage locale={Astro.params.locale as Locale} brand={Astro.props.brand} plan={Astro.props.plan} />
