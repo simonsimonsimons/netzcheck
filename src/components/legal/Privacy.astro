@@ -10,7 +10,7 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
   <div class="prose">
     <h2>Kurz gesagt</h2>
     <ul>
-      <li>Keine Cookies, kein Tracking, keine Analyse-Tools, keine Benutzerkonten.</li>
+      <li>Keine Cookies, kein Tracking über Seiten oder Tage hinweg, keine Analyse-Skripte, keine Benutzerkonten. Wie oft Seiten aufgerufen werden, zählen wir anonym auf unserem Server (Abschnitt 12).</li>
       <li>Deine Adressen werden in deinem Browser ausgewertet und nicht an uns übertragen. Für die Adressvorschläge geht dein Suchtext an den Dienst Photon (OpenStreetMap).</li>
       <li>Die Website läuft bei Cloudflare. Dabei fallen technisch notwendige Verbindungsdaten an.</li>
       <li>Tarif-Links sind Affiliate-Links. Sie enthalten keine Angaben über dich.</li>
@@ -64,6 +64,10 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
     <p><strong>Schutz vor Missbrauch:</strong> Um massenhafte Falscheinträge zu verhindern, bilden wir aus deiner IP-Adresse, dem Datum und einem geheimen Schlüssel einen Einweg-Hashwert, speichern ihn zur Messung und löschen ihn nach höchstens 25 Stunden. Damit begrenzen wir die Zahl der Messungen pro Anschluss und Tag. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse sind verlässliche Daten.</p>
     <p><strong>Speicherort, Nutzung und Löschung:</strong> Die Messungen liegen in einer Datenbank von Cloudflare (D1), deren Daten auf die EU beschränkt sind. Wir werten sie nur zusammengefasst aus, etwa als Durchschnitt je Netz in 10 × 10 km großen Gebieten, und zeigen diese Durchschnitte auf der Website und in der Netzkarte. Messungen werden nach spätestens 24 Monaten gelöscht. Du kannst deine Einwilligung jederzeit per E-Mail widerrufen, für die Zukunft. Weil wir keine Angaben speichern, die dich identifizieren, können wir eine einzelne Messung meist nur zuordnen, wenn du ungefähren Zeitpunkt und Ort nennst.</p>
 
+    <h2>12. Reichweitenmessung ohne Cookies</h2>
+    <p>Um zu sehen, welche Seiten genutzt werden und woher Besucher kommen, zählen wir Seitenaufrufe direkt auf dem Server, der die Seite ausliefert. Dein Browser lädt dafür kein Skript, und es wird nichts auf deinem Gerät gespeichert oder ausgelesen. Pro Aufruf speichern wir: die aufgerufene Seite, die Website, von der du kamst (nur deren Domain, etwa google.com), dein Land, die Geräteart (Handy, Tablet oder Computer) und eine Besucherkennung. Die Kennung ist ein Einweg-Hashwert aus IP-Adresse, Browserangabe und einem geheimen Schlüssel, der jeden Tag wechselt. Sie erlaubt nur, Besucher eines Tages einmal zu zählen, und lässt keine Rückschlüsse auf dich zu. Deine IP-Adresse selbst speichern wir nicht. Aufrufe von Suchmaschinen und anderen Programmen zählen wir nicht.</p>
+    <p>Die Daten liegen bei Cloudflare (Workers Analytics Engine, siehe Abschnitt 2) und werden nach höchstens drei Monaten automatisch gelöscht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, die Website anhand der Nutzung zu verbessern. Du kannst jederzeit widersprechen (Art. 21 DSGVO), eine kurze E-Mail genügt.</p>
+
     <p class="small mute">Stand: {updated}</p>
   </div>
 ) : (
@@ -71,7 +75,7 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
     <p class="small mute">This is a translation. The German version is legally binding.</p>
     <h2>In short</h2>
     <ul>
-      <li>No cookies, no tracking, no analytics, no user accounts.</li>
+      <li>No cookies, no tracking across pages or days, no analytics scripts, no user accounts. We count page views anonymously on our server (section 12).</li>
       <li>Your addresses are evaluated in your browser and not sent to us. For address suggestions, your search text goes to the Photon service (OpenStreetMap).</li>
       <li>The website runs on Cloudflare, which processes technically necessary connection data.</li>
       <li>Plan links are affiliate links. They contain nothing about you.</li>
@@ -124,6 +128,10 @@ const updated = new Date(o.privacyUpdated).toLocaleDateString(lang === "de" ? "d
     <p><strong>Storing only with consent:</strong> Only when you tick the consent box and press “Save result” do we store: download, upload, ping and jitter, the network you chose, the connection type, the country, the time rounded to the hour, the operator identifier (ASN) of your connection and, if you give a place, the 1 × 1 km grid cell and whether it came from location sharing or a typed place. If you share your location, your browser itself converts it to the grid cell; exact coordinates never leave your device. For a typed place, section 3 applies. We store no IP address and no device identifier. The legal basis is your consent (Art. 6(1)(a) GDPR).</p>
     <p><strong>Abuse protection:</strong> To prevent mass false entries, we derive a one-way hash from your IP address, the date and a secret key, store it with the result and delete it after 25 hours at most. This limits the number of results per connection and day. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is reliable data.</p>
     <p><strong>Storage location, use and deletion:</strong> Results are kept in a Cloudflare database (D1) whose data is restricted to the EU. We only analyse them in aggregate, for example as averages per network in 10 × 10 km areas, and show these averages on the website and in the coverage map. Results are deleted after 24 months at the latest. You can withdraw your consent at any time by email, with effect for the future. As we store nothing that identifies you, we can usually only find a single result if you tell us roughly when and where you tested.</p>
+
+    <h2>12. Audience measurement without cookies</h2>
+    <p>To see which pages are used and where visitors come from, we count page views directly on the server that delivers the page. Your browser loads no script for this, and nothing is stored on or read from your device. For each view we store: the page, the site you came from (its domain only, such as google.com), your country, the device type (phone, tablet or computer) and a visitor key. The key is a one-way hash of IP address, browser details and a secret that changes every day. It only lets us count each visitor once per day and reveals nothing about you. We do not store your IP address itself. Visits by search engines and other programs are not counted.</p>
+    <p>The data is kept at Cloudflare (Workers Analytics Engine, see section 2) and deleted automatically after three months at most. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is improving the website based on how it is used. You can object at any time (Art. 21 GDPR); a short email is enough.</p>
 
     <p class="small mute">Last updated: {updated}</p>
   </div>
