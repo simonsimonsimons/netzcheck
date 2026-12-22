@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/_astro/*",
+    "/coverage/*",
+    "/atlas/*",
+    "/og/*",
+    "/favicon.svg",
+    "/sw.js",
+    "/embed.js",
+    "/robots.txt",
+    "/sitemap-*"
+  ]
+}

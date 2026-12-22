@@ -14,7 +14,7 @@ export const OPERATOR = {
   /** VAT ID, only if one exists; leave empty to hide */
   vatId: "",
   /** date the privacy policy was last changed (ISO) */
-  privacyUpdated: "2026-12-17",
+  privacyUpdated: "2026-12-21",
 };
 
 export const isTodo = (v: string) => v.startsWith("TODO");
