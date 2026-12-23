@@ -8,7 +8,8 @@ import { coverageMeta } from "../../../../lib/coverage-real";
 import { networksMeta } from "../../../../lib/coverage-networks";
 import { COVERAGE_TEXT, NETWORKS_TEXT } from "../../../../lib/coverage-text";
 import CoverageSource from "../../../../components/CoverageSource.astro";
-import { formatDate } from "../../../../data/markets";
+import { formatDate, planLabel } from "../../../../data/markets";
+import { catPath, hasCatalog } from "../../../../lib/catalog";
 import AtlasDistrict from "../../../../components/AtlasDistrict.astro";
 import { atlasFor } from "../../../../lib/atlas";
 import { ROUTE_TEXT, routePath, routeTitle, routesThrough } from "../../../../lib/routes";
@@ -60,15 +61,16 @@ const plans = kind === "plans"
   : nets.length ? market.plans.filter((p) => p.carrier === nets[0].c.id).sort((a, b) => a.price - b.price) : [];
 const cityRoutes = city ? routesThrough(market.code, city.slug) : [];
 const altPath = (l: Locale) => (kind === "coverage" ? path.coverage(l, id) : path.plans(l, id));
-const jsonLd = kind === "plans"
+// A list page only links to its plans; the Product markup lives on each plan page, as Google asks
+// (product snippets are for single-product pages). Sample markets have no plan pages, so no list.
+const jsonLd = kind === "plans" && hasCatalog(market.code)
   ? [{
       "@context": "https://schema.org",
       "@type": "ItemList",
       name: d.plansH1(net!.name),
       itemListElement: plans.map((p, i) => ({
         "@type": "ListItem", position: i + 1,
-        item: { "@type": "Product", name: `${p.brand} ${p.name}`, brand: p.brand,
-          offers: { "@type": "Offer", price: (p.listPrice ?? p.price).toFixed(2), priceCurrency: market.currency } },
+        url: new URL(catPath.plan(locale, p), Astro.site!).href, name: planLabel(p),
       })),
     }]
   : [];
