@@ -142,6 +142,12 @@ export function cheapestPlan(market: Market, carrierId: string): Plan | undefine
   return market.plans.filter((x) => x.carrier === carrierId).sort((a, b) => a.price - b.price)[0];
 }
 
+/** Cheapest plan for a second SIM: monthly cancellable first, data volume does not matter. */
+export function secondSimPlan(plans: Plan[], carrierId: string): Plan | undefined {
+  const on = plans.filter((x) => x.carrier === carrierId).sort((a, b) => a.price - b.price);
+  return on.find((x) => x.termMonths === 1) ?? on[0];
+}
+
 /**
  * Outbound link for a plan. Order: affiliate link with subId (which page and position
  * produced the click, so revenue can be attributed to SEO pages such as outage pages),

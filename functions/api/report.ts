@@ -1,4 +1,4 @@
-// POST /api/report {country, carrier, city}: "Hier hab ich auch kein Netz"
+// POST /api/report {country, carrier, city}: "Störung melden"
 import { addReport, json, place } from "../../src/server/notify";
 import type { Handler } from "../../src/server/types";
 

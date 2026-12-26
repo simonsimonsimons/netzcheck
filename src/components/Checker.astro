@@ -185,7 +185,7 @@ const config = {
   import { coverageAt, type CoverageMeta } from "../lib/coverage-real";
   import { CHECKER_TEXT } from "../lib/checker-text";
   import { attachAutocomplete } from "../scripts/autocomplete";
-  import { offerUrl, planLabel, type Plan, type Carrier } from "../data/markets";
+  import { offerUrl, planLabel, secondSimPlan, type Plan, type Carrier } from "../data/markets";
 
   const form = document.getElementById("checker") as HTMLFormElement;
   const cfg = JSON.parse(form.dataset.config!) as {
@@ -300,12 +300,6 @@ const config = {
   const fill = (tpl: string, v: Record<string, string | number>) => tpl.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
   const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${cfg.lang === "de" ? "und" : "and"} ${xs.at(-1)}`);
 
-  /** Cheapest plan for a second SIM: monthly cancellable first, data volume does not matter. */
-  function secondSimPlan(carrierId: string) {
-    const on = cfg.plans.filter((p) => p.carrier === carrierId).sort((a, b) => a.price - b.price);
-    return on.find((p) => p.termMonths === 1) ?? on[0];
-  }
-
   type Net = Carrier & { s: number[]; total: number };
   /**
    * Second network that fills the gaps of `base`: each place counts with the better of the two.
@@ -317,7 +311,7 @@ const config = {
       if (net === base) continue;
       const total = overall(base.s.map((v, i) => Math.max(v, net.s[i])));
       const helped = labels.filter((_, i) => base.s[i] < 60 && net.s[i] >= 60);
-      const plan = secondSimPlan(net.id);
+      const plan = secondSimPlan(cfg.plans, net.id);
       if (!helped.length || !plan || total - base.total < 5) continue;
       if (!pick || total > pick.total || (total === pick.total && plan.price < pick.plan.price)) pick = { net, total, helped, plan };
     }

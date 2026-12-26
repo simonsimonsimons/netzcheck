@@ -1,0 +1,45 @@
+---
+// Second SIM as a way out of an outage: the cheapest flexible plan on each other network.
+// functions/[locale]/[section]/[carrier]/[city].ts fills in each network's live status and moves the
+// recommendation away from a network that is down itself.
+import PlanCard from "./PlanCard.astro";
+import { formatDate, secondSimPlan, type Carrier, type Plan } from "../data/markets";
+import { parseLocale, t, type Locale } from "../lib/i18n";
+import { outageText } from "../lib/outage-text";
+
+interface Props { locale: Locale; carrier: Carrier; city: string }
+const { locale, carrier, city } = Astro.props;
+const { lang, market } = parseLocale(locale);
+const d = t(locale);
+const o = outageText(lang);
+const rows = market.carriers
+  .filter((c) => c.id !== carrier.id)
+  .map((net) => ({ net, plan: secondSimPlan(market.plans, net.id) }))
+  .filter((r): r is { net: Carrier; plan: Plan } => r.plan?.termMonths === 1)
+  .sort((a, b) => a.plan.price - b.plan.price);
+// Markets with sample plans only name the brand: no invented price next to an offer.
+const checked = market.plansChecked;
+---
+<h2>{o.simH(carrier.name)}</h2>
+<p class="lede">{o.simLede(carrier.name)}</p>
+<ol class="offers">
+  {rows.map(({ net, plan }, i) => checked
+    ? (
+      <PlanCard plan={plan} market={market} locale={locale} pick={i === 0} subId={`${locale}-outage-zweitsim-${carrier.id}-${city}-${net.id}`}>
+        <span class="small">{o.netStatus(net.name)} <strong data-live-net={net.id}>{d.statusOk}</strong></span>
+      </PlanCard>
+    )
+    : (
+      <li class="offer">
+        <div class="what">
+          <span class="carrier"><span class="swatch" style={`background:${net.color}`}></span>{plan.brand}</span>
+          <span class="facts">{o.brandsOn(net.name)}</span>
+          <span class="small">{o.netStatus(net.name)} <strong data-live-net={net.id}>{d.statusOk}</strong></span>
+        </div>
+        <span></span>
+        <a class="btn" href={`https://www.google.com/search?q=${encodeURIComponent(`${plan.brand} SIM ${market.name[lang]}`)}`} rel="nofollow noopener" target="_blank">{o.search}</a>
+      </li>
+    ))}
+</ol>
+<p class="small" style="margin-top:16px">{o.simNeeds}</p>
+{checked && <p class="mute small">{d.adNote} {d.pricesChecked(formatDate(checked, lang))}</p>}

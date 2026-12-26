@@ -1,6 +1,6 @@
 // Outage rules. There is no free, licensable live outage feed for German, Austrian or Swiss mobile
 // networks (carriers publish none, Downdetector and Cloudflare Radar data are paid or non-commercial),
-// so outages are derived from the "Hier hab ich auch kein Netz" reports of our own visitors (D1 table
+// so outages are derived from the "Störung melden" reports of our own visitors (D1 table
 // `reports`, see src/server/notify.ts). Statically built pages start from an empty status; the Pages
 // Functions in functions/[locale]/[section]/ put the live numbers in on every request.
 

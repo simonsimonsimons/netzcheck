@@ -8,7 +8,7 @@ export const NOTIFY_SEG = { de: "benachrichtigungen", en: "notifications" } as c
 export const notifyPath = (loc: Locale) => `/${loc}/${NOTIFY_SEG[parseLocale(loc).lang]}/`;
 
 const de = {
-  report: "Hier hab ich auch kein Netz",
+  report: "Störung melden",
   reportThanks: "Danke! Deine Meldung zählt jetzt mit.",
   reportDup: "Deine Meldung aus der letzten Stunde zählt schon mit.",
   reportFail: "Das hat nicht geklappt. Bitte versuch es gleich noch mal.",
@@ -16,9 +16,9 @@ const de = {
   quickH: "Kein Netz? Melde es hier, das hilft allen in deiner Stadt.",
   quickCity: "Stadt",
   sourceNote: (n: number) =>
-    `Grundlage sind Meldungen von Nutzern auf Netzcheck („Hier hab ich auch kein Netz“), live und ohne Verzögerung. Eine Störung zeigen wir ab ${n} Meldungen pro Stunde in einer Stadt. Die Netzbetreiber veröffentlichen selbst keine offenen Störungsdaten.`,
+    `Grundlage sind Meldungen von Nutzern auf Netzcheck („Störung melden“), live und ohne Verzögerung. Eine Störung zeigen wir ab ${n} Meldungen pro Stunde in einer Stadt. Die Netzbetreiber veröffentlichen selbst keine offenen Störungsdaten.`,
   nationwide: (net: string) => `${net}: gehäufte Meldungen aus mehreren Städten in der letzten Stunde, möglicherweise eine landesweite Störung.`,
-  waiting: "Noch keine Meldungen. Hast du kein Netz? Ein Klick auf die Stadt und „Hier hab ich auch kein Netz“ hilft allen.",
+  waiting: "Noch keine Meldungen. Hast du kein Netz? Wähle oben Netz und Stadt und tippe auf „Störung melden“, das hilft allen.",
 
   alertH: "Benachrichtige mich bei Störungen in meinem Netz",
   alertLede: (net: string) => `Wir melden uns, sobald viele Nutzer eine Störung bei ${net} melden. Kein Newsletter, jederzeit abbestellbar.`,
@@ -69,7 +69,7 @@ const de = {
 type Dict = typeof de;
 
 const en: Dict = {
-  report: "No signal here either",
+  report: "Report an outage",
   reportThanks: "Thanks! Your report now counts.",
   reportDup: "Your report from the last hour already counts.",
   reportFail: "That didn't work. Please try again in a moment.",
@@ -77,9 +77,9 @@ const en: Dict = {
   quickH: "No signal? Report it here, it helps everyone in your city.",
   quickCity: "City",
   sourceNote: (n: number) =>
-    `Based on reports from Netzcheck users ("No signal here either"), live and without delay. We show an outage from ${n} reports per hour in one city. The carriers themselves publish no open outage data.`,
+    `Based on reports from Netzcheck users ("Report an outage"), live and without delay. We show an outage from ${n} reports per hour in one city. The carriers themselves publish no open outage data.`,
   nationwide: (net: string) => `${net}: many reports from several cities in the last hour, possibly a country-wide outage.`,
-  waiting: "No reports yet. No signal? Open your city and tap \"No signal here either\" to help everyone.",
+  waiting: "No reports yet. No signal? Pick your network and city above and tap \"Report an outage\" to help everyone.",
 
   alertH: "Notify me about outages on my network",
   alertLede: (net) => `We'll let you know as soon as many users report an outage on ${net}. No newsletter, unsubscribe any time.`,

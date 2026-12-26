@@ -138,7 +138,7 @@ Alle Seiten werden statisch vorgerendert (175 Seiten im Moment):
 
 - `/de-de/` Startseite mit Standort-Check, je Land und Sprache
 - `/de-de/stoerung/` Störungsübersicht je Land
-- `/de-de/stoerung/vodafone/muenchen/` Störungsseite je Netz und Stadt mit Meldungsverlauf, Alternativtarifen ohne Störung, FAQ und interner Verlinkung
+- `/de-de/stoerung/vodafone/muenchen/` Störungsseite je Netz und Stadt mit Meldekasten, Zweit-SIM-Vorschlägen, Meldungsverlauf, Alternativtarifen, FAQ und interner Verlinkung
 - `/de-de/netzabdeckung/berlin/` Netzvergleich je Stadt
 - `/de-de/tarife/o2/` alle Tarife je Netz inklusive Discounter
 
@@ -152,7 +152,8 @@ Läuft als Cloudflare Pages Functions (`functions/`) mit der D1-Datenbank `funkl
 
 | Teil | Wo |
 | --- | --- |
-| „Hier hab ich auch kein Netz“ | Störungsseite → `POST /api/report`. Eine Meldung pro Person, Ort und Stunde (gesalzener, täglich wechselnder IP-Hash). Ab `OUTAGE_THRESHOLD` Meldungen in der letzten Stunde (`src/data/outages.ts`) gilt eine Störung. |
+| „Störung melden“ | Störungsseite → `POST /api/report`. Eine Meldung pro Person, Ort und Stunde (gesalzener, täglich wechselnder IP-Hash). Ab `OUTAGE_THRESHOLD` Meldungen in der letzten Stunde (`src/data/outages.ts`) gilt eine Störung. |
+| Zweit-SIM als Ausweg | `SecondSim.astro` direkt unter dem Meldekasten: günstigster monatlich kündbarer Tarif je anderem Netz, mit dessen Live-Status. Die Empfehlung überspringt Netze, die in der Stadt selbst gestört sind. Länder ohne geprüfte Tarife (AT, CH) zeigen nur Marke und Netz, keine Preise. Texte in `src/lib/outage-text.ts`, SubID `…-outage-zweitsim-<netz>-<stadt>-<ziel>`. |
 | Live-Zahlen | `functions/[locale]/[section]/[carrier]/[city].ts` schreibt Status, Zähler und Verlauf der letzten 24 Stunden per HTMLRewriter in die statische Störungsseite (Cache 60 s). Ohne Datenbank bleibt die Seite wie gebaut. |
 | Störungs-Abo | `Notify.astro` auf jeder Störungsseite, Netz + Stadt oder ganzes Land. Ab der dritten Benachrichtigung nennt die Nachricht den günstigsten Tarif in einem anderen Netz. |
 | Vertragsende-Erinnerung | `Notify.astro` auf der Startseite. Erinnert 42 und 14 Tage vor Ende der Mindestlaufzeit, mit dem passenden Tarif im besten Netz aus dem Standort-Check (Adressen werden nicht gespeichert). |
@@ -190,7 +191,7 @@ Familientarife (Zusatz-, Plus- und Partnerkarten): `src/data/tariffs/family-de.t
 
 Es gibt für Deutschland, Österreich und die Schweiz keine freie, kommerziell nutzbare Live-Quelle für Mobilfunkstörungen (Stand Dezember 2026): Die Netzbetreiber bieten nur Adressabfragen ohne API, Downdetector ist kostenpflichtig, die Daten von Cloudflare Radar (CC BY-NC 4.0) und IODA (nur Forschung und Lehre) sind nicht für kommerzielle Seiten freigegeben, und die Bundesnetzagentur veröffentlicht keine Störungen. Scraping der Betreiberseiten ist ausgeschlossen.
 
-Deshalb kommen Störungen aus den Meldungen der Besucher („Hier hab ich auch kein Netz“, Tabelle `reports` in D1 `NOTIFY_DB`):
+Deshalb kommen Störungen aus den Meldungen der Besucher („Störung melden“, Tabelle `reports` in D1 `NOTIFY_DB`):
 
 - **Stadt:** ab `OUTAGE_THRESHOLD` (10) Meldungen in der letzten Stunde gilt ein Netz in einer Stadt als gestört.
 - **Landesweit:** ab `NATIONWIDE_THRESHOLD` (25) Meldungen in der letzten Stunde über alle Städte, oder wenn mindestens `NATIONWIDE_CITIES` (3) Städte je `NATIONWIDE_CITY_MIN` (3) Meldungen haben. Dann zeigen Übersicht und alle Stadtseiten des Netzes einen Hinweis.
