@@ -6,7 +6,7 @@ const { lang } = Astro.props as { lang: Lang };
 {lang === "de" ? (
   <>
     <h2>7. Störungsmeldungen und Benachrichtigungen</h2>
-    <h3>„Hier hab ich auch kein Netz“</h3>
+    <h3>„Störung melden“</h3>
     <p>Wenn du auf einer Störungsseite meldest, dass du kein Netz hast, speichern wir Netz, Stadt und Uhrzeit. Damit niemand dieselbe Störung mehrfach melden kann, speichern wir dazu einen Prüfwert (Hash), der aus deiner IP-Adresse und einem täglich wechselnden geheimen Schlüssel berechnet wird. Deine IP-Adresse selbst speichern wir nicht, und der Prüfwert lässt sich schon am nächsten Tag keiner Person mehr zuordnen. Die Zahl der Meldungen zeigen wir auf der Störungsseite an. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist es, Störungen zu erkennen und anderen Nutzern zu zeigen. Meldungen löschen wir nach 30 Tagen.</p>
 
     <h3>Benachrichtigung bei Störungen und Erinnerung zum Vertragsende</h3>
@@ -26,7 +26,7 @@ const { lang } = Astro.props as { lang: Lang };
 ) : (
   <>
     <h2>7. Outage reports and notifications</h2>
-    <h3>“No signal here either”</h3>
+    <h3>“Report an outage”</h3>
     <p>When you report on an outage page that you have no signal, we store the network, city and time. So nobody can report the same outage several times, we also store a check value (hash) computed from your IP address and a secret key that changes daily. We do not store your IP address itself, and from the next day on the check value can no longer be linked to anyone. We show the number of reports on the outage page. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is detecting outages and showing them to other users. We delete reports after 30 days.</p>
 
     <h3>Outage alerts and contract-end reminder</h3>

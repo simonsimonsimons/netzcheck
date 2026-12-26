@@ -21,10 +21,12 @@ export const onRequestGet: Handler = async (ctx) => {
   if (!p) return res;
 
   let live, wide, lastAt: number | undefined;
+  const down = new Set<string>(); // networks with an outage in this city
   try {
     const cs = await countryStatus(ctx.env, market);
     live = cs.places[`${p.carrier}|${p.city}`] ?? EMPTY_STATUS;
     wide = cs.nationwide.includes(p.carrier);
+    for (const c of market.carriers) if (cs.places[`${c.id}|${p.city}`]?.active || cs.nationwide.includes(c.id)) down.add(c.id);
     lastAt = cs.lastAt[`${p.carrier}|${p.city}`];
   } catch (e) { console.error("live status", e); return res; }
   const netName = market.carriers.find((c) => c.id === p.carrier)!.name;
@@ -38,7 +40,18 @@ export const onRequestGet: Handler = async (ctx) => {
   const d = t(locale);
   const n = notifyText(lang);
 
+  let picked = false;
   const out = new HTMLRewriter()
+    // Second SIM: recommend the first network that works itself, and show each network's status.
+    .on("#zweit-sim li.offer[data-net]", {
+      element(el) {
+        const ok = !down.has(el.getAttribute("data-net") ?? "");
+        el.setAttribute("class", ok && !picked ? "offer pick" : "offer");
+        picked ||= ok;
+      },
+    })
+    .on("[data-live-net]", { element(el) { if (down.has(el.getAttribute("data-live-net") ?? "")) el.setInnerContent(d.statusActive); } })
+    .on("[data-live=chart]", { element(el) { if (live.reports24h > 0) el.setAttribute("class", (el.getAttribute("class") ?? "").replace(/\s*\bquiet\b/, "")); } })
     .on("[data-live=band]", {
       element(el) {
         const cls = (el.getAttribute("class") ?? "").split(/\s+/).filter((c) => c && c !== "alarm");

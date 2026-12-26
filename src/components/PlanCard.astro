@@ -18,10 +18,11 @@ const facts = [
   lang === "de" && plan.note ? plan.note : "", // notes are written in German
 ].filter(Boolean);
 ---
-<li class:list={["offer", { pick }]}>
+<li class:list={["offer", { pick }]} data-net={plan.carrier}>
   <div class="what">
     <span class="carrier"><span class="swatch" style={`background:${c.color}`}></span>{planLabel(plan)}</span>
     <span class="facts">{facts.join(", ")}</span>
+    <slot />
   </div>
   <div class="price">{pr.amount}<small>{pr.fourWeekly ? d.per4Weeks : d.perMonth}</small></div>
   <a class="btn" href={offerUrl(plan, subId)} rel="sponsored nofollow noopener" target="_blank">{d.toOffer}</a>
