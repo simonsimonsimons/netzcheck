@@ -26,7 +26,7 @@ const config = {
   text: { copy: w.copy, copied: w.copied },
 };
 ---
-<Base locale={locale} title={w.title(country)} description={w.desc} altPath={movePath.widget}>
+<Base locale={locale} title={w.title(country)} description={w.desc} altPath={movePath.widget} alternates={LOCALES.slice()}>
   <section class="band field">
     <div class="wrap">
       <h1>{w.h1}</h1>

@@ -1,4 +1,4 @@
-// Counts page views on the server, without cookies, scripts or anything stored in the browser.
+// Sends www and pages.dev to the main domain, then counts page views on the server, without cookies, scripts or anything stored in the browser.
 //
 // For each page a real browser opens (not bots, prefetches or assets), it writes one data point
 // to Workers Analytics Engine (binding STATS). Stored: path, referring site, country, device type,
@@ -8,6 +8,7 @@
 //
 // Query: POST /accounts/{id}/analytics_engine/sql, dataset funkloch_check_pageviews
 //   blob1 path, blob2 referrer host, blob3 country, blob4 device, blob5 utm_source, index1 visitor key
+import { mainHostUrl } from "../src/server/entry-redirect";
 import type { Ctx } from "../src/server/types";
 
 interface AnalyticsEngine {
@@ -52,6 +53,9 @@ async function visitorKey(salt: string, ip: string, ua: string): Promise<string>
 }
 
 export const onRequest = async (ctx: StatsCtx): Promise<Response> => {
+  const main = mainHostUrl(new URL(ctx.request.url));
+  if (main && (ctx.request.method === "GET" || ctx.request.method === "HEAD")) return Response.redirect(main, 301);
+
   const res = await ctx.next();
   const stats = ctx.env.STATS;
   const req = ctx.request;

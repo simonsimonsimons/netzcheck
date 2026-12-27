@@ -3,7 +3,7 @@
 // on the best one. Accepts ?a=&lat=&lon= so the embeddable widget can link here.
 import Base from "../../layouts/Base.astro";
 import CoverageSource from "../CoverageSource.astro";
-import { parseLocale, path, t, type Locale } from "../../lib/i18n";
+import { LOCALES, parseLocale, path, t, type Locale } from "../../lib/i18n";
 import { coverageMeta } from "../../lib/coverage-real";
 import { COVERAGE_TEXT } from "../../lib/coverage-text";
 import { MOVE_TEXT, movePath } from "../../lib/move-text";
@@ -50,7 +50,7 @@ const jsonLd = [
   },
 ];
 ---
-<Base locale={locale} title={m.title(country)} description={m.desc(country)} altPath={movePath.page} jsonLd={jsonLd}>
+<Base locale={locale} title={m.title(country)} description={m.desc(country)} altPath={movePath.page} alternates={LOCALES.slice()} jsonLd={jsonLd}>
   <section class="band field">
     <div class="wrap split">
       <div>

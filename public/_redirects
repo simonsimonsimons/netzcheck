@@ -1,4 +1,4 @@
-# Cloudflare Pages redirects (path-based). The root page picks a language
-# in the browser; this sends visitors without JavaScript and bots to German.
+# Cloudflare Pages redirects (path-based). The bare domain is
+# handled in functions/index.ts, www and pages.dev in functions/_middleware.ts.
 /de  /de-de/  301
 /en  /en-de/  301
