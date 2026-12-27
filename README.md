@@ -37,6 +37,7 @@ Einstellungen im Pages-Projekt:
 | `src/data/markets.ts` | Länder, Netze, Städte, Tarife (Marke + Trägernetz) |
 | `src/data/tariffs/de.ts` | Echte Tarife Deutschland mit Quelle und Prüfdatum je Tarif |
 | `src/data/outages.ts` | Schwellen für Störungen je Stadt und landesweit |
+| `functions/index.ts` | Leitet die nackte Domain per 302 zur passenden Sprachversion (ohne Sprachangabe `/de-de/`) |
 | `functions/[locale]/[section]/` | Setzt Live-Meldungen in die statischen Störungsseiten (Übersicht und Netz/Stadt) |
 | `src/lib/coverage.ts` | Abdeckungsbewertung (Beispiel, Fallback) und Gesamtwert |
 | `src/lib/coverage-real.ts`, `src/lib/grid.mjs` | Echte Abdeckung: Adresse → 100-m-Rasterzelle → Kachel |

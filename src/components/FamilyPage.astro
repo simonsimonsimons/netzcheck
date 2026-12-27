@@ -4,7 +4,7 @@
 import Base from "../layouts/Base.astro";
 import Family from "./Family.astro";
 import ShareBox from "./ShareBox.astro";
-import { parseLocale, type Locale } from "../lib/i18n";
+import { LOCALES, parseLocale, type Locale } from "../lib/i18n";
 import { familyPath, ts } from "../lib/i18n-share";
 import { FAMILY_OFFERS } from "../lib/family";
 import { formatDate, formatPrice } from "../data/markets";
@@ -31,7 +31,7 @@ const jsonLd = [{
   offers: { "@type": "Offer", price: "0", priceCurrency: market.currency },
 }];
 ---
-<Base locale={locale} title={s.famTitle(country)} description={s.famDesc(country)} altPath={familyPath} jsonLd={jsonLd}>
+<Base locale={locale} title={s.famTitle(country)} description={s.famDesc(country)} altPath={familyPath} alternates={LOCALES.slice()} jsonLd={jsonLd}>
   <Family locale={locale} />
   <ShareBox locale={locale} defaultTitle={s.famShareTitle} />
   {offers.length > 0 && (
